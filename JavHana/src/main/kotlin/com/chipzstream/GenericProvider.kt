@@ -68,22 +68,24 @@ open class GenericProvider(
         return h.toString(36)
     }
 
-    // Poster JavHana: host gambar aslinya digerbangi UA dan proxy
-    // gambar publik tidak tembus di aplikasi, jadi poster diambil
-    // dari CDN katalog DMM dengan id yang sama persis dengan nama
-    // file poster aslinya (mis. 1fns00286-640.webp -> 1fns00286).
-    // Pola yang tidak dikenal jatuh ke proxy Photon.
+    // Poster JavHana: host gambar aslinya digerbangi UA, proxy
+    // gambar publik dan CDN katalog DMM tidak tembus di aplikasi
+    // pengguna, jadi poster diambil dari host gambar JavMost yang
+    // sudah terbukti dimuat aplikasi, dengan kode judul yang
+    // diturunkan dari id poster aslinya (1dldss00604 -> DLDSS-604).
+    // Pola yang tidak dikenal jatuh ke CDN katalog DMM.
     private fun javHanaPoster(url: String?): String? {
         if (url == null) return null
         val id = Regex("""img\.javhana\.com/([a-z0-9]+)(?:-\d+)?\.(?:webp|jpg)""")
-            .find(url)?.groupValues?.get(1)
-        if (id != null) {
-            return "https://awsimgsrc.dmm.com/dig/digital/video/" +
-                "$id/${id}ps.jpg"
+            .find(url)?.groupValues?.get(1) ?: return url
+        val code = Regex("""^\d*([a-z]+)0*(\d+)$""").find(id)
+        if (code != null) {
+            val label = code.groupValues[1].uppercase() +
+                "-" + code.groupValues[2]
+            return "https://img2.javmost.ws/file_image/$label.jpg"
         }
-        val bare = url.removePrefix("https://").removePrefix("http://")
-        val sep = if (bare.contains("?")) "&" else "?"
-        return "https://i0.wp.com/$bare${sep}ssl=1&cb=9"
+        return "https://awsimgsrc.dmm.com/dig/digital/video/" +
+            "$id/${id}ps.jpg"
     }
 
     private suspend fun getDoc(url: String): Document =
