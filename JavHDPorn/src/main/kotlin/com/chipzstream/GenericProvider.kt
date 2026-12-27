@@ -503,26 +503,41 @@ open class GenericProvider(
                 // POST /api/play/ kena Cloudflare Managed Challenge dan
                 // cfKiller tidak bisa menembusnya (challenge hanya di
                 // POST, WebView cfKiller membuka GET). Jalur WebView:
-                // buka halaman video, klik tombol play biar script
+                // buka halaman video, klik .play-button biar script
                 // player situs sendiri yang POST dan lolos CF native,
                 // lalu tangkap URL embed/media yang dimuat sesudahnya.
+                // Catatan: di raw string pakai SATU backslash, dan
+                // banner iklan .mp4 pornfhd.com wajib dikecualikan.
                 try {
                     val resolver = WebViewResolver(
                         interceptUrl = Regex(
-                            """\\.(m3u8|mp4)(\\?|$)"""
+                            """^(?!https?://[^/]*pornfhd\.com)(?!https?://(?:www\.)?javhdporn\.net).*(?:\.m3u8(\?|$)|/(?:e|embed|v)/[A-Za-z0-9_-]+)"""
                         ),
-                        additionalUrls = listOf(Regex("""https?://.*""")),
+                        additionalUrls = listOf(
+                            Regex("""^(?!https?://[^/]*(?:pornfhd\.com|javhdporn\.net|google|cloudflare|cdnjs|jsdelivr|githubusercontent|whitetrafsa|tybacogytygogi|tsyndicate|alaphoid|jads\.co))https?://.*""")
+                        ),
                         userAgent = null,
                         useOkhttp = false,
                         script = """
-                            setInterval(function() {
-                                var b = document.querySelector(
-                                    '.play-button, #video-player, .vjs-big-play-button'
-                                );
-                                if (b) b.click();
-                            }, 1500);
+                            (function() {
+                                if (window.__czPlay) return;
+                                window.__czPlay = true;
+                                var tries = 0;
+                                var t = setInterval(function() {
+                                    tries++;
+                                    if (tries > 20 || document.querySelector('#video-player iframe, .responsive-player iframe')) {
+                                        clearInterval(t);
+                                        return;
+                                    }
+                                    var b = document.querySelector('.play-button');
+                                    if (b) {
+                                        b.click();
+                                        if (window.jQuery) window.jQuery(b).trigger('click');
+                                    }
+                                }, 1000);
+                            })();
                         """.trimIndent(),
-                        timeout = 45_000L
+                        timeout = 30_000L
                     )
                     val (finalRequest, collected) =
                         resolver.resolveUsingWebView(data, mainUrl)
@@ -530,18 +545,36 @@ open class GenericProvider(
                         .map { it.url.toString() }
                         .distinct()
                         .filter { u ->
-                            val host = u.substringAfter("://")
-                                .substringBefore("/")
-                            !host.endsWith("javhdporn.net") &&
-                                !host.contains("google") &&
-                                !host.contains("cloudflare") &&
-                                !Regex(
-                                    """\\.(css|js|png|jpg|jpeg|gif|svg|woff2?|ico)(\\?|$)"""
-                                ).containsMatchIn(u)
+                            !Regex(
+                                """\.(css|js|png|jpg|jpeg|gif|svg|woff2?|ico)(\?|$)"""
+                            ).containsMatchIn(u) &&
+                                !u.contains("Top_Banner", ignoreCase = true)
                         }
-                        .take(8)
+                        .take(12)
                     for (candidate in candidates) {
-                        if (loadExtractor(
+                        if (Regex("""\.(m3u8|mp4)(\?|$)""")
+                                .containsMatchIn(candidate)
+                        ) {
+                            callback(
+                                com.lagradost.cloudstream3.utils.newExtractorLink(
+                                    source = name,
+                                    name = name,
+                                    url = candidate,
+                                    if (candidate.contains(".m3u8"))
+                                        com.lagradost.cloudstream3.utils
+                                            .ExtractorLinkType.M3U8
+                                    else
+                                        com.lagradost.cloudstream3.utils
+                                            .ExtractorLinkType.VIDEO
+                                ) {
+                                    this.referer = "$mainUrl/"
+                                    this.quality =
+                                        com.lagradost.cloudstream3.utils
+                                            .Qualities.Unknown.value
+                                }
+                            )
+                            found = true
+                        } else if (loadExtractor(
                                 candidate, data, subtitleCallback, callback
                             )
                         ) {
@@ -551,7 +584,6 @@ open class GenericProvider(
                 } catch (_: Throwable) {
                 }
             }
-        }
 
         // JavMost: tombol select_part + variabel YWRzMQo, POST tahap 1
         // ke /ri3123o235r/ menghasilkan URL embed. Embed mostplayer/
