@@ -8,5 +8,10 @@ import com.lagradost.cloudstream3.plugins.Plugin
 class SupJavPlugin : Plugin() {
     override fun load(context: Context) {
         registerMainAPI(SupJavProvider())
+        registerExtractorAPI(EmTurbovid())
+        registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
+        registerExtractorAPI(WatchAdsOnTape())
+        registerExtractorAPI(Fc2Stream())
+        registerExtractorAPI(Luminscdn())
     }
 }

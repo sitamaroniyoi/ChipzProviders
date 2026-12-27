@@ -143,3 +143,45 @@ class SupJavProvider : MainAPI() {
         return found
     }
 }
+
+class WatchAdsOnTape : com.lagradost.cloudstream3.extractors.StreamTape() {
+    override var mainUrl = "https://watchadsontape.com"
+    override var name = "StreamTape"
+}
+
+class Luminscdn : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://luminscdn.xyz"
+    override var name = "Luminscdn"
+    override val requiresReferer = false
+}
+
+class Fc2Stream : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://fc2stream.tv"
+    override val requiresReferer = false
+}
+
+class EmTurbovid : com.lagradost.cloudstream3.utils.ExtractorApi() {
+    override var name = "Emturbovid"
+    override var mainUrl = "https://emturbovid.com"
+    override val requiresReferer = false
+
+    override suspend fun getUrl(
+        url: String,
+        referer: String?
+    ): List<com.lagradost.cloudstream3.utils.ExtractorLink>? {
+        val hash = app.get(url, referer = referer ?: "$mainUrl/")
+            .document.select("#video_player").attr("data-hash")
+        if (hash.isBlank()) return null
+        return listOf(
+            com.lagradost.cloudstream3.utils.newExtractorLink(
+                source = name,
+                name = name,
+                url = hash,
+                com.lagradost.cloudstream3.utils.ExtractorLinkType.M3U8
+            ) {
+                this.referer = "$mainUrl/"
+                this.quality = com.lagradost.cloudstream3.utils.Qualities.Unknown.value
+            }
+        )
+    }
+}
