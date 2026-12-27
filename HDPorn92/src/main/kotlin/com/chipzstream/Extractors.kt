@@ -1,0 +1,80 @@
+package com.chipzstream
+
+import com.lagradost.cloudstream3.app
+
+class WatchAdsOnTape : com.lagradost.cloudstream3.extractors.StreamTape() {
+    override var mainUrl = "https://watchadsontape.com"
+    override var name = "StreamTape"
+}
+
+class Luminscdn : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://luminscdn.xyz"
+    override var name = "Luminscdn"
+    override val requiresReferer = false
+}
+
+class Fc2Stream : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://fc2stream.tv"
+    override val requiresReferer = false
+}
+
+class EmTurbovid : com.lagradost.cloudstream3.utils.ExtractorApi() {
+    override var name = "Emturbovid"
+    override var mainUrl = "https://emturbovid.com"
+    override val requiresReferer = false
+
+    override suspend fun getUrl(
+        url: String,
+        referer: String?
+    ): List<com.lagradost.cloudstream3.utils.ExtractorLink>? {
+        val hash = app.get(url, referer = referer ?: "$mainUrl/")
+            .document.select("#video_player").attr("data-hash")
+        if (hash.isBlank()) return null
+        return listOf(
+            com.lagradost.cloudstream3.utils.newExtractorLink(
+                source = name,
+                name = name,
+                url = hash,
+                com.lagradost.cloudstream3.utils.ExtractorLinkType.M3U8
+            ) {
+                this.referer = "$mainUrl/"
+                this.quality = com.lagradost.cloudstream3.utils.Qualities.Unknown.value
+            }
+        )
+    }
+}
+
+class Bysebuho : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://bysebuho.com"
+    override val requiresReferer = false
+}
+
+class My3cloud : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://my3cloud.com"
+    override val requiresReferer = false
+}
+
+class Streamhx : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://streamhx.win"
+    override val requiresReferer = false
+}
+
+class Kamehaus : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://kamehaus.net"
+    override val requiresReferer = false
+}
+
+class Streamget : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://streamget.win"
+    override val requiresReferer = false
+}
+
+class Streamvid : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://streamvid.dev"
+    override val requiresReferer = false
+}
+
+class Morencius : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://morencius.com"
+    override val requiresReferer = false
+}
