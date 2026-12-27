@@ -68,6 +68,7 @@ open class GenericProvider(
                 !it.contains("placeholder", ignoreCase = true) &&
                     !it.contains("blank.", ignoreCase = true) &&
                     !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) &&
+                    !it.contains("httpnull", ignoreCase = true) &&
                     !it.contains("histats", ignoreCase = true) &&
                     !it.contains("statcounter", ignoreCase = true) &&
                     !it.contains("loader", ignoreCase = true) &&
@@ -89,7 +90,13 @@ open class GenericProvider(
             ?: return null
         // data-original/data-src bukan atribut URL standar, jadi absUrl()
         // mengembalikan kosong untuk path relatif (poster PornHD8K hilang).
-        val poster = posterUrlOf(img)
+        var poster = posterUrlOf(img)
+        if (poster == null && name == "JavMost") {
+            val code = href.trimEnd('/').substringAfterLast('/')
+            if (code.isNotBlank()) {
+                poster = "https://img2.javmost.ws/file_image/$code.jpg"
+            }
+        }
         return newMovieSearchResponse(title, href, TvType.NSFW) {
             posterUrl = poster
             posterHeaders = mapOf("Referer" to "$mainUrl/")
@@ -154,10 +161,21 @@ open class GenericProvider(
         // Banyak situs tidak punya og:image: poster diambil dari
         // twitter:image, atribut poster video, gambar konten pertama,
         // atau dibangun dari id player (FullPorner).
-        val poster = resolveUrl(doc.selectFirst("meta[property=og:image]")?.attr("content"))
-                ?.takeIf { !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) }
+        val poster = (if (name == "JavMost") {
+            val code = url.trimEnd('/').substringAfterLast('/')
+            code.takeIf { it.isNotBlank() }
+                ?.let { "https://img2.javmost.ws/file_image/$it.jpg" }
+        } else null)
+            ?: resolveUrl(doc.selectFirst("meta[property=og:image]")?.attr("content"))
+                ?.takeIf {
+                    !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) &&
+                        !it.contains("httpnull", ignoreCase = true)
+                }
             ?: resolveUrl(doc.selectFirst("meta[name=twitter:image]")?.attr("content"))
-                ?.takeIf { !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) }
+                ?.takeIf {
+                    !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) &&
+                        !it.contains("httpnull", ignoreCase = true)
+                }
             ?: resolveUrl(doc.selectFirst("video[poster]")?.attr("poster"))
             ?: Regex("""/player/([A-Za-z0-9]+)/\d+""").find(doc.html())
                 ?.let {
@@ -192,10 +210,15 @@ open class GenericProvider(
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         var doc = getDoc(data)
-        if (name == "JavMost" && !doc.html().contains("select_part")) {
-            runCatching { getDoc(data) }.getOrNull()
-                ?.takeIf { it.html().contains("select_part") }
-                ?.let { doc = it }
+        if (name == "JavMost") {
+            var attempts = 0
+            while (attempts < 2 &&
+                !(doc.html().contains("select_part('") &&
+                    doc.html().contains("YWRzMQo"))
+            ) {
+                attempts++
+                runCatching { getDoc(data) }.getOrNull()?.let { doc = it }
+            }
         }
         var found = false
 
@@ -509,7 +532,7 @@ open class GenericProvider(
             val desktopUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
                 "AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/120.0 Safari/537.36"
-            val value = Regex("""YWRzMQo\s*=\s*"([^"]+)"""")
+            val value = Regex("""YWRzMQo\s*=\s*["']([^"']+)["']""")
                 .find(doc.html())?.groupValues?.get(1)
             val buttons = Regex(
                 """select_part\('(\d+)','(\d+)',this,'(parent|child)','([^']+)','([^']+)','([^']+)'\)"""
