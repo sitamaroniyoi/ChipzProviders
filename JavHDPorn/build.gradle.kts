@@ -1,4 +1,4 @@
-version = 6
+version = 7
 
 cloudstream {
     description = "JAV uncensored dan decensored dari javhdporn.net"
