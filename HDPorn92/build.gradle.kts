@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Video dewasa premium dari hdporn92.com"
