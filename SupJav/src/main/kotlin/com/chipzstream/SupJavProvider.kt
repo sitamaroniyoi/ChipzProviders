@@ -29,17 +29,17 @@ class SupJavProvider : MainAPI() {
     private val cfKiller = CloudflareKiller()
 
     override val mainPage = mainPageOf(
-        "$mainUrl/category/censored" to "Censored",
-        "$mainUrl/category/uncensored" to "Uncensored",
+        "$mainUrl/category/censored-jav" to "Censored",
+        "$mainUrl/category/uncensored-jav" to "Uncensored",
         "$mainUrl/category/english-subtitles" to "English Subtitles",
         "$mainUrl/category/chinese-subtitles" to "Chinese Subtitles",
         "$mainUrl/category/amateur" to "Amateur",
         "$mainUrl/category/reducing-mosaic" to "Reducing Mosaic",
-        "$mainUrl/category/4k" to "4K",
+        "$mainUrl/tag/4k" to "4K",
     )
 
     private suspend fun getDoc(url: String): Document =
-        app.get(url, interceptor = cfKiller).document
+        app.get(url).document
 
     private fun Element.toSearchResponse(): SearchResponse? {
         val link = selectFirst("a[href]") ?: return null
@@ -51,9 +51,9 @@ class SupJavProvider : MainAPI() {
             ?: selectFirst("h2, h3, .title")?.text()?.takeIf { it.isNotBlank() }
             ?: return null
         val poster = img?.let {
-            it.absUrl("data-src").ifEmpty { it.absUrl("data-original") }
+            it.absUrl("data-original").ifEmpty { it.absUrl("data-src") }
                 .ifEmpty { it.absUrl("src") }
-        }
+        }?.takeIf { !it.startsWith("data:") }
         return newMovieSearchResponse(title, href, TvType.NSFW) {
             posterUrl = poster?.takeIf { it.isNotBlank() }
         }
@@ -107,6 +107,25 @@ class SupJavProvider : MainAPI() {
     ): Boolean {
         val doc = getDoc(data)
         var found = false
+        // Server buttons carry an encrypted data-link resolved via the supremejav gateway
+        for (btn in doc.select("a.btn-server")) {
+            val rawLink = btn.attr("data-link")
+            if (rawLink.isBlank()) continue
+            try {
+                val gateway = "https://lk1.supremejav.com/supjav.php?l=$rawLink"
+                val gateBody = app.get(gateway, referer = "$mainUrl/").text
+                val olid = Regex("""OLID\s*=\s*['"]([^'"]+)['"]""").find(gateBody)?.groupValues?.get(1)
+                if (olid != null) {
+                    val fetchUrl = "https://lk1.supremejav.com/supjav.php?c=${olid.reversed()}"
+                    val resp = app.get(fetchUrl, referer = gateway, allowRedirects = false)
+                    val location = resp.headers["location"] ?: resp.headers["Location"]
+                    if (!location.isNullOrBlank() &&
+                        loadExtractor(location, "$mainUrl/", subtitleCallback, callback)
+                    ) found = true
+                }
+            } catch (_: Throwable) {
+            }
+        }
         val embeds = doc.select("iframe[src], embed[src], video source[src]")
             .map { it.absUrl("src").ifEmpty { it.attr("src") } }
             .filter { it.isNotBlank() }
