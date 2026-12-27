@@ -43,3 +43,23 @@ class EmTurbovid : com.lagradost.cloudstream3.utils.ExtractorApi() {
         )
     }
 }
+
+class Bysebuho : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://bysebuho.com"
+    override val requiresReferer = false
+}
+
+class My3cloud : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://my3cloud.com"
+    override val requiresReferer = false
+}
+
+class Streamhx : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://streamhx.win"
+    override val requiresReferer = false
+}
+
+class Kamehaus : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://kamehaus.net"
+    override val requiresReferer = false
+}

@@ -117,6 +117,17 @@ open class GenericProvider(
             } catch (_: Throwable) {
             }
         }
+        // Server yang disembunyikan di JSON script (Roshy: kamehaus.net/e/...)
+        // atau ditaruh sebagai tautan biasa (JavHey, JavSubIndo).
+        val embedRegex = Regex("""https?://[A-Za-z0-9.-]+/(?:e|embed|v|d)/[A-Za-z0-9_-]+""")
+        val embedUrls = embedRegex.findAll(doc.html().replace("\\/", "/"))
+            .map { it.value }.distinct().filter { !it.startsWith(mainUrl) }
+        for (url in embedUrls) {
+            try {
+                if (loadExtractor(url, data, subtitleCallback, callback)) found = true
+            } catch (_: Throwable) {
+            }
+        }
         if (!found) {
             // Player sendiri di domain yang sama (mis. LtxJav /embed/...) dan
             // konfigurasi JWPlayer (file: "...") tidak tertangkap iframe biasa.

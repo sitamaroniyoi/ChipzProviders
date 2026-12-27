@@ -13,5 +13,9 @@ class JavHeyPlugin : Plugin() {
         registerExtractorAPI(WatchAdsOnTape())
         registerExtractorAPI(Fc2Stream())
         registerExtractorAPI(Luminscdn())
+        registerExtractorAPI(Bysebuho())
+        registerExtractorAPI(My3cloud())
+        registerExtractorAPI(Streamhx())
+        registerExtractorAPI(Kamehaus())
     }
 }
