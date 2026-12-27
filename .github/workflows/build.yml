@@ -17,8 +17,39 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Build cs3 and plugins.json
-        run: ./gradlew make makePluginsJson --console=plain
+
+      # Build satu per satu, bukan batch: log tiap provider terpisah dalam
+      # grupnya sendiri, dan kegagalan satu provider tidak menenggelamkan
+      # hasil provider lain. Ringkasan ditulis ke halaman run.
+      - name: Build providers one by one
+        run: |
+          failed=""
+          {
+            echo "## Hasil build provider"
+            echo ""
+            echo "| Provider | Hasil |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for dir in $(ls -d */ | sed 's:/$::' | sort); do
+            [ -f "$dir/build.gradle.kts" ] || continue
+            echo "::group::Build $dir"
+            if ./gradlew ":$dir:make" --console=plain --warning-mode=none; then
+              echo "| $dir | ✅ sukses |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| $dir | ❌ gagal |" >> "$GITHUB_STEP_SUMMARY"
+              failed="$failed $dir"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Provider gagal dibuild:$failed"
+            exit 1
+          fi
+          echo "Semua provider sukses dibuild."
+
+      - name: Generate plugins.json
+        run: ./gradlew makePluginsJson --console=plain --warning-mode=none
+
       - name: Publish to builds branch
         run: |
           mkdir -p /tmp/builds
