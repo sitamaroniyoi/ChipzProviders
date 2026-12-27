@@ -11,12 +11,16 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Build normal selesai sekitar 2 menit; batas ini hanya memutus
+    # run yang benar-benar nyangkut, bukan memotong build yang sehat.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
 
       # Build satu per satu, bukan batch: log tiap provider terpisah dalam
       # grupnya sendiri, dan kegagalan satu provider tidak menenggelamkan
