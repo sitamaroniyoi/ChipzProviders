@@ -34,6 +34,12 @@ jadi tidak perlu ditambahkan manual lagi.
 ## Catatan
 
 - Provider generik memakai penembus Cloudflare bawaan aplikasi dan
-  penerjemah server video (StreamTape, Turbovid, FC2Stream, Luminscdn).
-- Setiap push ke branch `main` otomatis membuild semua provider dan
+  penerjemah server video (daftar lengkapnya di `embed-watchlist.json`).
+- `embed-watchlist.json` mencatat host embed yang dikenal, extractor-nya,
+  provider mana yang terpasang, dan provider mana yang terbukti memakai
+  host itu. Extractor host spesifik hanya dipasang ke provider yang
+  terbukti membutuhkannya; host yang belum terbukti cukup dicatat di
+  watchlist, tidak disalin ke semua provider.
+- Commit dibuat per provider; build dipicu sekali sesudahnya
+  (workflow_dispatch) dan membuild provider satu per satu, lalu
   menerbitkan hasilnya ke branch `builds`.

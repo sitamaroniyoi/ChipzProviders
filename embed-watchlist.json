@@ -1,0 +1,537 @@
+{
+  "version": 1,
+  "hosts": {
+    "bingezove.com": {
+      "extractor": "Bingezove",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "HDPorn92"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "bysebuho.com": {
+      "extractor": "Bysebuho",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {
+        "JavHey": {
+          "terakhir": "2026-12-27",
+          "sampel": 1
+        }
+      },
+      "catatan": "",
+      "pertama_terlihat": "2026-12-27"
+    },
+    "d000d.com": {
+      "extractor": "D000d",
+      "jenis": "DoodLaExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "dingtezuni.com": {
+      "extractor": "Dingtezuni",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "dood.wf": {
+      "extractor": "DoodWf",
+      "jenis": "DoodLaExtractor",
+      "terpasang_di": [
+        "HDPorn92"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "dooood.com": {
+      "extractor": "Dooood",
+      "jenis": "DoodLaExtractor",
+      "terpasang_di": [
+        "HDPorn92"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "emturbovid.com": {
+      "extractor": "EmTurbovid",
+      "jenis": "ExtractorApi",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "fc2stream.tv": {
+      "extractor": "Fc2Stream",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "filemoon.sx": {
+      "extractor": "FilemoonSx",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "HDPorn92"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "kamehaus.net": {
+      "extractor": "Kamehaus",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {
+        "Roshy": {
+          "sumber": "investigasi sebelumnya",
+          "catatan": "embed di JSON script halaman video"
+        }
+      },
+      "catatan": ""
+    },
+    "luminscdn.xyz": {
+      "extractor": "Luminscdn",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "minochinos.com": {
+      "extractor": "Minochinos",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "morencius.com": {
+      "extractor": "Morencius",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {
+        "HDPorn92": {
+          "terakhir": "2026-12-27",
+          "sampel": 3
+        }
+      },
+      "catatan": "",
+      "pertama_terlihat": "2026-12-27"
+    },
+    "my3cloud.com": {
+      "extractor": "My3cloud",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {
+        "JavHey": {
+          "terakhir": "2026-12-27",
+          "sampel": 1
+        }
+      },
+      "catatan": "",
+      "pertama_terlihat": "2026-12-27"
+    },
+    "ryderjet.com": {
+      "extractor": "Ryderjet",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "HDPorn92"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "streamget.win": {
+      "extractor": "Streamget",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {
+        "JavSubIndo": {
+          "terakhir": "2026-12-27",
+          "sampel": 4
+        },
+        "SubindoJav": {
+          "sumber": "investigasi sebelumnya",
+          "catatan": "alamat server diacak di data-server-urls"
+        }
+      },
+      "catatan": "",
+      "pertama_terlihat": "2026-12-27"
+    },
+    "streamhx.win": {
+      "extractor": "Streamhx",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {
+        "JavSubId": {
+          "terakhir": "2026-12-27",
+          "sampel": 4
+        },
+        "JavSubIndo": {
+          "terakhir": "2026-12-27",
+          "sampel": 4
+        }
+      },
+      "catatan": "",
+      "pertama_terlihat": "2026-12-27"
+    },
+    "streamtape.com": {
+      "extractor": "StreamTape (bawaan)",
+      "jenis": "StreamTape",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "streamtape.to": {
+      "extractor": "StreamtapeTo",
+      "jenis": "StreamTape",
+      "terpasang_di": [
+        "HDPorn92"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "streamtape.xyz": {
+      "extractor": "StreamtapeXyz",
+      "jenis": "StreamTape",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "streamvid.dev": {
+      "extractor": "Streamvid",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {
+        "SubindoJav": {
+          "sumber": "investigasi sebelumnya",
+          "catatan": "alamat server diacak di data-server-urls"
+        }
+      },
+      "catatan": ""
+    },
+    "vidhidepre.com": {
+      "extractor": "Vidhidepre",
+      "jenis": "VidhideExtractor",
+      "terpasang_di": [
+        "HDPorn92"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    },
+    "watchadsontape.com": {
+      "extractor": "WatchAdsOnTape",
+      "jenis": "StreamTape",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavHey",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu",
+        "SupJav"
+      ],
+      "terbukti_di": {},
+      "catatan": ""
+    }
+  },
+  "kandidat": {},
+  "scan_terakhir": {
+    "FreePornVideos": {
+      "tanggal": "2026-12-27",
+      "status": "error (RemoteDisconnected)",
+      "sampel_video": 0,
+      "player_sendiri": []
+    },
+    "FullPorner": {
+      "tanggal": "2026-12-27",
+      "status": "ok",
+      "sampel_video": 6,
+      "player_sendiri": []
+    },
+    "HDPorn92": {
+      "tanggal": "2026-12-27",
+      "status": "ok",
+      "sampel_video": 5,
+      "player_sendiri": []
+    },
+    "JavHey": {
+      "tanggal": "2026-12-27",
+      "status": "ok",
+      "sampel_video": 4,
+      "player_sendiri": []
+    },
+    "JavSubId": {
+      "tanggal": "2026-12-27",
+      "status": "ok",
+      "sampel_video": 5,
+      "player_sendiri": []
+    },
+    "JavSubIndo": {
+      "tanggal": "2026-12-27",
+      "status": "ok",
+      "sampel_video": 5,
+      "player_sendiri": []
+    },
+    "Javtiful": {
+      "tanggal": "2026-12-27",
+      "status": "ok",
+      "sampel_video": 6,
+      "player_sendiri": []
+    },
+    "LtxJav": {
+      "tanggal": "2026-12-27",
+      "status": "ok",
+      "sampel_video": 6,
+      "player_sendiri": [
+        "ltxjav.com"
+      ]
+    },
+    "Roshy": {
+      "tanggal": "2026-12-27",
+      "status": "ok, tapi tidak ada tautan video ketemu di beranda",
+      "sampel_video": 0,
+      "player_sendiri": []
+    },
+    "SubindoJav": {
+      "tanggal": "2026-12-27",
+      "status": "error (IncompleteRead)",
+      "sampel_video": 0,
+      "player_sendiri": []
+    },
+    "Sukawibu": {
+      "tanggal": "2026-12-27",
+      "status": "ok, tapi tidak ada tautan video ketemu di beranda",
+      "sampel_video": 0,
+      "player_sendiri": []
+    },
+    "SupJav": {
+      "tanggal": "2026-12-27",
+      "status": "blocked (HTTP 403)",
+      "sampel_video": 0,
+      "player_sendiri": []
+    }
+  },
+  "updated": "2026-12-27",
+  "aturan": "Extractor host spesifik hanya dipasang ke provider yang terbukti memakai host itu (scan ini) atau yang membutuhkannya; version bump hanya provider yang berubah. Host yang belum terbukti dicatat di sini sebagai watchlist, bukan disalin ke semua provider.",
+  "abaikan": {
+    "pinkyplayground.org": "iframe banner iklan 728x90 di header HDPorn92, bukan host video",
+    "royalbluefireplace.com": "iframe banner iklan 300x100 placement mobile_header HDPorn92, bukan host video"
+  },
+  "ditangani_generik": {
+    "jav.si": {
+      "terbukti_di": {
+        "Javtiful": {
+          "catatan": "HLS langsung dari subdomain *.jav.si"
+        }
+      },
+      "catatan": "Ditangani jalur media langsung generik (m3u8)."
+    },
+    "xiaoshenke.net": {
+      "terbukti_di": {
+        "FullPorner": {
+          "catatan": "MP4 langsung, URL dibangun dari /player/<id> yang dibalik"
+        }
+      },
+      "catatan": "Ditangani cabang FullPorner di GenericProvider bersama."
+    }
+  }
+}
