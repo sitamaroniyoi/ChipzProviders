@@ -20,6 +20,7 @@ jadi tidak perlu ditambahkan manual lagi.
 |---|---|---|
 | FreePornVideos | https://freepornvideos.xxx | Video dewasa dari freepornvideos.xxx |
 | FullPorner | https://fullporner.com | Video dewasa full length |
+| HDPorn92 | https://hdporn92.com | Video dewasa premium |
 | JavHey | https://javhey.com | JAV subtitle Indonesia |
 | JavSubId | https://javsubid.sx | JAV subtitle Indonesia |
 | JavSubIndo | https://javsubindo.cc | JAV subtitle Indonesia manual, update harian |
