@@ -19,14 +19,13 @@ jadi tidak perlu ditambahkan manual lagi.
 | Provider | Situs | Keterangan |
 |---|---|---|
 | FreePornVideos | https://freepornvideos.xxx | Video dewasa dari freepornvideos.xxx |
-| JavAsia | https://javasia.cc | JAV subtitle Indonesia, streaming HLS |
+| FullPorner | https://fullporner.com | Video dewasa full length |
 | JavHey | https://javhey.com | JAV subtitle Indonesia |
+| JavSubId | https://javsubid.sx | JAV subtitle Indonesia |
 | JavSubIndo | https://javsubindo.cc | JAV subtitle Indonesia manual, update harian |
 | Javtiful | https://javtiful.com | JAV dari javtiful.com |
 | LtxJav | https://ltxjav.com | JAV dari ltxjav.com |
-| PornHD8K | https://en8.pornhd8k.me | Video dewasa HD/8K dari pornhd8k |
 | Roshy | https://roshy.tv | JAV decensored subtitle Inggris |
-| SubindoJav | https://subindojav.com | JAV subtitle Indonesia |
 | Sukawibu | https://sukawibu.com | JAV uncensored subtitle Indonesia |
 | SupJav | https://supjav.com | JAV censored/uncensored, subtitle Inggris & Mandarin |
 

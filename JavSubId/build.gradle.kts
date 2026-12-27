@@ -1,7 +1,7 @@
-version = 4
+version = 1
 
 cloudstream {
-    description = "JAV subtitle Indonesia, streaming HLS"
+    description = "JAV subtitle Indonesia"
     authors = listOf("ChipzStream")
     status = 1
     tvTypes = listOf("NSFW")

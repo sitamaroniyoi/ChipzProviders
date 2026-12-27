@@ -133,6 +133,31 @@ open class GenericProvider(
             } catch (_: Throwable) {
             }
         }
+        // FullPorner: iframe /player/<id>/<bitmask kualitas>, videonya
+        // MP4 langsung di xiaoshenke.net/vid/<id dibalik>/<kualitas>.
+        for (match in Regex("""/player/([A-Za-z0-9]+)/(\d+)""")
+            .findAll(doc.html()).distinctBy { it.groupValues[1] }) {
+            val reversedId = match.groupValues[1].reversed()
+            val bitmask = match.groupValues[2].toIntOrNull() ?: continue
+            for ((bit, quality) in listOf(1 to 360, 2 to 480, 4 to 720, 8 to 1080)) {
+                if (bitmask and bit == 0) continue
+                try {
+                    callback(
+                        com.lagradost.cloudstream3.utils.newExtractorLink(
+                            source = name,
+                            name = "$name ${quality}p",
+                            url = "https://xiaoshenke.net/vid/$reversedId/$quality",
+                            com.lagradost.cloudstream3.utils.ExtractorLinkType.VIDEO
+                        ) {
+                            this.referer = "$mainUrl/"
+                            this.quality = quality
+                        }
+                    )
+                    found = true
+                } catch (_: Throwable) {
+                }
+            }
+        }
         // PornHD8K: tombol server memanggil /ajax/get_sources/<id>/<md5>
         // dengan md5(id + 6 karakter acak + garam tetap), jawabannya
         // playlist JWPlayer berisi tautan file.
