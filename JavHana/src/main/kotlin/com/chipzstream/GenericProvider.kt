@@ -68,24 +68,17 @@ open class GenericProvider(
         return h.toString(36)
     }
 
-    // Poster JavHana: host gambar aslinya digerbangi UA, proxy
-    // gambar publik dan CDN katalog DMM tidak tembus di aplikasi
-    // pengguna, jadi poster diambil dari host gambar JavMost yang
-    // sudah terbukti dimuat aplikasi, dengan kode judul yang
-    // diturunkan dari id poster aslinya (1dldss00604 -> DLDSS-604).
-    // Pola yang tidak dikenal jatuh ke CDN katalog DMM.
+    // Poster JavHana: host gambar aslinya digerbangi UA dan CDN
+    // katalog DMM tidak tembus di aplikasi pengguna, jadi poster
+    // katalog DMM (id sama dengan nama file poster aslinya, mis.
+    // 1fns00286-640.webp -> 1fns00286) disajikan lewat CDN gambar
+    // weserv dalam ukuran kartu. Pola tak dikenal: URL apa adanya.
     private fun javHanaPoster(url: String?): String? {
         if (url == null) return null
         val id = Regex("""img\.javhana\.com/([a-z0-9]+)(?:-\d+)?\.(?:webp|jpg)""")
             .find(url)?.groupValues?.get(1) ?: return url
-        val code = Regex("""^\d*([a-z]+)0*(\d+)$""").find(id)
-        if (code != null) {
-            val label = code.groupValues[1].uppercase() +
-                "-" + code.groupValues[2]
-            return "https://img2.javmost.ws/file_image/$label.jpg"
-        }
-        return "https://awsimgsrc.dmm.com/dig/digital/video/" +
-            "$id/${id}ps.jpg"
+        return "https://images.weserv.nl/?url=" +
+            "awsimgsrc.dmm.com/dig/digital/video/$id/${id}ps.jpg&w=512"
     }
 
     private suspend fun getDoc(url: String): Document =
