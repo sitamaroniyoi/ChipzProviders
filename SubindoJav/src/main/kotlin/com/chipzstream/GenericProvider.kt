@@ -82,7 +82,8 @@ open class GenericProvider(
         if (href.isEmpty() || href == mainUrl || href == "$mainUrl/") return null
         if (listOf("/category/", "/tag/", "/genre/", "/page/").any { href.contains(it) }) return null
         val img = selectFirst("img")
-        val title = img?.attr("alt")?.takeIf { it.isNotBlank() }
+        val title = selectFirst("p.clamp-2")?.text()?.takeIf { it.isNotBlank() }
+            ?: img?.attr("alt")?.takeIf { it.isNotBlank() }
             ?: link.attr("title").takeIf { it.isNotBlank() }
             ?: selectFirst("h2, h3, .title")?.text()?.takeIf { it.isNotBlank() }
             ?: return null
@@ -98,7 +99,7 @@ open class GenericProvider(
     private fun Document.toSearchResponses(): List<SearchResponse> {
         val items = select(
             "div.post, article.post, article, div.item, div.video-item, " +
-                "div.thumb, div.card, div.video-card, a.vid-card, li.post, div.movie-item, div.entry"
+                "div.thumb, div.card, div.video-card, a.vid-card, div.group.relative, li.post, div.movie-item, div.entry"
         )
         val results = items.mapNotNull { it.toSearchResponse() }
         if (results.size >= 3) return results.distinctBy { it.url }
@@ -113,7 +114,7 @@ open class GenericProvider(
         val url = when {
             page <= 1 -> request.data
             name == "LtxJav" -> "$mainUrl/videos?page=$page"
-            name == "JavHey" -> "${request.data}?page=$page"
+            name == "JavHey" || name == "JavHana" -> "${request.data}?page=$page"
             name == "FreePornVideos" -> "${request.data}$page/"
             else -> "${request.data}/page/$page"
         }
@@ -127,7 +128,12 @@ open class GenericProvider(
 
     override suspend fun search(query: String): List<SearchResponse> {
         val q = query.replace(" ", "+")
-        for (url in listOf("$mainUrl/?s=$q", "$mainUrl/search?q=$q", "$mainUrl/search/$q")) {
+        val searchUrls = when (name) {
+            "JavHana" -> listOf("$mainUrl/id/search?q=$q")
+            "JavHDPorn", "JavMost" -> listOf("$mainUrl/search/$q/")
+            else -> listOf("$mainUrl/?s=$q", "$mainUrl/search?q=$q", "$mainUrl/search/$q")
+        }
+        for (url in searchUrls) {
             try {
                 val results = getDoc(url).toSearchResponses()
                 if (results.isNotEmpty()) return results
@@ -140,7 +146,7 @@ open class GenericProvider(
     override suspend fun load(url: String): LoadResponse {
         val doc = getDoc(url)
         val title = doc.selectFirst("meta[property=og:title]")?.attr("content")
-            ?.takeIf { it.isNotBlank() }
+            ?.takeIf { it.isNotBlank() && name != "JavMost" }
             ?: doc.select("h1").map { it.text().trim() }
                 .firstOrNull { it.isNotBlank() && !it.equals(name, ignoreCase = true) }
             ?: doc.title().substringBefore(" | ").takeIf { it.isNotBlank() }
@@ -185,7 +191,12 @@ open class GenericProvider(
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val doc = getDoc(data)
+        var doc = getDoc(data)
+        if (name == "JavMost" && !doc.html().contains("select_part")) {
+            runCatching { getDoc(data) }.getOrNull()
+                ?.takeIf { it.html().contains("select_part") }
+                ?.let { doc = it }
+        }
         var found = false
 
         // Media langsung di <video><source> (FreePornVideos/KVS): tidak ada
@@ -478,6 +489,250 @@ open class GenericProvider(
                         if (loadExtractor(url, data, subtitleCallback, callback)) {
                             found = true
                         }
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+        }
+
+        // JavHana: tombol server .servers button[data-id][data-kind].
+        // hls: GET /play/<id>?json -> {r: playlist}; embed: /play/<id>
+        // redirect ke host embed. data-preview kartu tidak disentuh.
+        for (btn in doc.select(".servers button[data-id]")) {
+            val playId = btn.attr("data-id")
+            val kind = btn.attr("data-kind")
+            if (playId.isBlank()) continue
+            try {
+                if (kind == "hls") {
+                    val json = app.get(
+                        "$mainUrl/play/$playId?json",
+                        referer = data, interceptor = cfKiller
+                    ).text
+                    val playlist = Regex(""""r"\s*:\s*"([^"]+)"""")
+                        .find(json)?.groupValues?.get(1)
+                        ?.replace("\\/", "/")
+                    val url = playlist?.takeIf { it.startsWith("http") }
+                        ?: "$mainUrl/play/$playId"
+                    callback(
+                        com.lagradost.cloudstream3.utils.newExtractorLink(
+                            source = name,
+                            name = name,
+                            url = url,
+                            com.lagradost.cloudstream3.utils
+                                .ExtractorLinkType.M3U8
+                        ) {
+                            this.referer = data
+                            this.quality =
+                                com.lagradost.cloudstream3.utils
+                                    .Qualities.Unknown.value
+                        }
+                    )
+                    found = true
+                } else if (kind == "embed") {
+                    val resp = app.get(
+                        "$mainUrl/play/$playId",
+                        referer = data, interceptor = cfKiller
+                    )
+                    val finalUrl = resp.url
+                    if (finalUrl.startsWith("http") &&
+                        !finalUrl.contains("/play/")
+                    ) {
+                        if (loadExtractor(finalUrl, data, subtitleCallback, callback)) {
+                            found = true
+                        }
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        // JavHDPorn: data-mpu dienkripsi RC4 berkunci turunan video-id
+        // (salt beda untuk ver=2 saat enkripsi), hasil dekripsi base64
+        // ganda menjadi token sources; POST video.<domain>/api/play/
+        // {sources, ver} lalu respons data didekripsi cara yang sama
+        // menjadi path embed.
+        val mpu = doc.selectFirst("#video-player[data-mpu]")?.attr("data-mpu")
+        val videoId = doc.selectFirst("[data-video-id]")?.attr("data-video-id")
+        if (!mpu.isNullOrBlank() && !videoId.isNullOrBlank()) {
+            try {
+                val ver = doc.selectFirst("#video-player")?.attr("data-ver")
+                    ?.takeIf { it.isNotBlank() } ?: "2"
+                fun dex(data64: String, encrypt: Boolean): String {
+                    val salt = if (ver == "2" && encrypt) "SyntaxError"
+                        else "_0x58fe15"
+                    val key = android.util.Base64.encodeToString(
+                        (videoId + salt).toByteArray(),
+                        android.util.Base64.NO_WRAP
+                    ).reversed().toByteArray()
+                    val input = android.util.Base64.decode(
+                        data64.replace('-', '+').replace('_', '/')
+                            .let { it + "=".repeat((4 - it.length % 4) % 4) },
+                        android.util.Base64.DEFAULT
+                    )
+                    val sBox = IntArray(256) { it }
+                    var j = 0
+                    for (i in 0..255) {
+                        j = (j + sBox[i] + key[i % key.size].toInt()) and 255
+                        val tmp = sBox[i]; sBox[i] = sBox[j]; sBox[j] = tmp
+                    }
+                    var i2 = 0; var j2 = 0
+                    val plain = ByteArray(input.size)
+                    for (n in input.indices) {
+                        i2 = (i2 + 1) and 255
+                        j2 = (j2 + sBox[i2]) and 255
+                        val tmp = sBox[i2]; sBox[i2] = sBox[j2]; sBox[j2] = tmp
+                        plain[n] = (input[n].toInt() xor
+                            sBox[(sBox[i2] + sBox[j2]) and 255]).toByte()
+                    }
+                    val inner = String(plain).trim()
+                    return String(
+                        android.util.Base64.decode(
+                            inner.replace('-', '+').replace('_', '/')
+                                .let { it + "=".repeat((4 - it.length % 4) % 4) },
+                            android.util.Base64.DEFAULT
+                        )
+                    )
+                }
+                val sources = dex(mpu, true)
+                val host = mainUrl.substringAfter("://")
+                    .removePrefix("www.")
+                val response = app.post(
+                    "https://video.$host/api/play/",
+                    data = mapOf("sources" to sources, "ver" to ver),
+                    referer = data,
+                    interceptor = cfKiller
+                ).text
+                val encData = Regex(""""data"\s*:\s*"([^"]+)"""")
+                    .find(response)?.groupValues?.get(1)
+                if (encData != null) {
+                    val embedPath = dex(encData, false)
+                    val embedUrl = if (embedPath.startsWith("http")) embedPath
+                        else "https:$embedPath"
+                    if (loadExtractor(embedUrl, data, subtitleCallback, callback)) {
+                        found = true
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+        }
+
+        // JavMost: tombol select_part + variabel YWRzMQo, POST tahap 1
+        // ke /ri3123o235r/ menghasilkan URL embed. Embed mostplayer/
+        // dooplayer dibuka dengan Sec-Fetch-Dest: iframe, meta
+        // x-embed-* lalu POST API tahap 2 menghasilkan URL media.
+        // Host lain diteruskan ke loadExtractor.
+        if (doc.html().contains("select_part")) {
+            val desktopUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
+                "AppleWebKit/537.36 (KHTML, like Gecko) " +
+                "Chrome/120.0 Safari/537.36"
+            val value = Regex("""YWRzMQo\s*=\s*"([^"]+)"""")
+                .find(doc.html())?.groupValues?.get(1)
+            val buttons = Regex(
+                """select_part\('(\d+)','(\d+)',this,'(parent|child)','([^']+)','([^']+)','([^']+)'\)"""
+            ).findAll(doc.html()).take(8).toList()
+            val embedUrls = mutableSetOf<String>()
+            if (value != null) {
+                for (btn in buttons) {
+                    try {
+                        val response = app.post(
+                            "$mainUrl/ri3123o235r/",
+                            data = mapOf(
+                                "group" to btn.groupValues[2],
+                                "part" to btn.groupValues[1],
+                                "code" to btn.groupValues[4],
+                                "code2" to btn.groupValues[5],
+                                "code3" to btn.groupValues[6],
+                                "value" to value,
+                                "sound" to "av"
+                            ),
+                            headers = mapOf(
+                                "User-Agent" to desktopUa,
+                                "Origin" to mainUrl,
+                                "X-Requested-With" to "XMLHttpRequest"
+                            ),
+                            referer = data,
+                            interceptor = cfKiller
+                        ).text
+                        Regex("""https?://[^\s"'\\]+""")
+                            .findAll(response.replace("\\/", "/"))
+                            .map { it.value }
+                            .filter { it.contains("/e/") || it.contains("/t/") }
+                            .forEach { embedUrls.add(it) }
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+            for (embed in embedUrls) {
+                try {
+                    if (embed.contains("mostplayer.com") ||
+                        embed.contains("dooplayer.com")
+                    ) {
+                        val embedHtml = app.get(
+                            embed,
+                            headers = mapOf(
+                                "User-Agent" to desktopUa,
+                                "Sec-Fetch-Dest" to "iframe"
+                            ),
+                            referer = data,
+                            interceptor = cfKiller
+                        ).text
+                        fun metaEmbed(name: String): String? =
+                            Regex(
+                                """<meta[^>]*?content="([^"]*)"[^>]*?name=$name"""
+                            ).find(embedHtml)?.groupValues?.get(1)
+                                ?: Regex(
+                                    """<meta[^>]*?name="?$name"?[^>]*?content="([^"]*)""""
+                                ).find(embedHtml)?.groupValues?.get(1)
+                        val token = metaEmbed("x-embed-token")
+                        val api = metaEmbed("x-embed-api")
+                        val et = metaEmbed("x-embed-et")
+                        val sig = metaEmbed("x-embed-sig")
+                        if (token != null && api != null && et != null && sig != null) {
+                            val origin = Regex("""https?://[^/]+""")
+                                .find(embed)?.value.orEmpty()
+                            val mediaJson = app.post(
+                                "$api/$token",
+                                headers = mapOf(
+                                    "User-Agent" to desktopUa,
+                                    "X-Embed-Auth" to "1",
+                                    "X-Embed-ET" to et,
+                                    "X-Embed-SIG" to sig,
+                                    "Origin" to origin
+                                ),
+                                referer = embed,
+                                json = mapOf("ref" to origin),
+                                interceptor = cfKiller
+                            ).text
+                            val mediaUrl = Regex(""""url"\s*:\s*"([^"]+)"""")
+                                .find(mediaJson)?.groupValues?.get(1)
+                                ?.replace("\\/", "/")
+                            if (!mediaUrl.isNullOrBlank()) {
+                                callback(
+                                    com.lagradost.cloudstream3.utils
+                                        .newExtractorLink(
+                                            source = name,
+                                            name = name,
+                                            url = mediaUrl,
+                                            if (mediaUrl.contains(".m3u8"))
+                                                com.lagradost.cloudstream3.utils
+                                                    .ExtractorLinkType.M3U8
+                                            else
+                                                com.lagradost.cloudstream3.utils
+                                                    .ExtractorLinkType.VIDEO
+                                        ) {
+                                            this.referer = embed
+                                            this.headers = mapOf(
+                                                "User-Agent" to desktopUa
+                                            )
+                                            this.quality =
+                                                com.lagradost.cloudstream3.utils
+                                                    .Qualities.Unknown.value
+                                        }
+                                )
+                                found = true
+                            }
+                        }
+                    } else if (loadExtractor(embed, data, subtitleCallback, callback)) {
+                        found = true
                     }
                 } catch (_: Throwable) {
                 }
