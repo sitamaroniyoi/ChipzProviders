@@ -70,9 +70,7 @@ subprojects {
     // Sumber bersama 14 provider berbasis GenericProvider ada di
     // common/ (tanpa build.gradle.kts sendiri supaya tidak terbaca
     // sebagai provider). MissAV dan SupJav kustom, tidak ikut.
-    if (name !in listOf("MissAV", "SupJav") &&
-        !file("src/main/kotlin/com/chipzstream/GenericProvider.kt").exists()
-    ) {
+    if (name !in listOf("MissAV", "SupJav")) {
         extensions.getByName<BaseExtension>("android")
             .sourceSets.getByName("main").java
             .srcDir(rootProject.file("common/src/main/kotlin"))
