@@ -136,8 +136,12 @@ open class GenericProvider(
         return newMovieSearchResponse(title, href, TvType.NSFW) {
             posterUrl = if (name == "JavHana") javHanaPoster(poster)
             else poster
+            // Poster JavHana tanpa header tambahan: UA palsu di
+            // request gambar aplikasi ditolak beberapa host dari
+            // jaringan pengguna, padahal URL yang sama kebuka di
+            // browser. Biarkan pemuat gambar aplikasi apa adanya.
             posterHeaders = if (name == "JavHana") {
-                mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
+                emptyMap()
             } else mapOf("Referer" to "$mainUrl/")
         }
     }
@@ -227,8 +231,12 @@ open class GenericProvider(
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
             posterUrl = if (name == "JavHana") javHanaPoster(poster)
             else poster
+            // Poster JavHana tanpa header tambahan: UA palsu di
+            // request gambar aplikasi ditolak beberapa host dari
+            // jaringan pengguna, padahal URL yang sama kebuka di
+            // browser. Biarkan pemuat gambar aplikasi apa adanya.
             posterHeaders = if (name == "JavHana") {
-                mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
+                emptyMap()
             } else mapOf("Referer" to "$mainUrl/")
             this.plot = plot
         }
