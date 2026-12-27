@@ -57,6 +57,17 @@ open class GenericProvider(
         "Accept-Language" to "id,en;q=0.8"
     )
 
+    // JavHana: /play/ digerbangi cookie pk yang dihitung JS halaman
+    // (hash bucket 6 jam). Tanpa cookie: 403 forbidden.
+    private fun javHanaPk(): String {
+        var h = 0x2f6b1d3L
+        val b = System.currentTimeMillis() / 21600000L
+        for (c in "v$b") {
+            h = ((h xor c.code.toLong()) * 0x5bd1e995L) and 0xffffffffL
+        }
+        return h.toString(36)
+    }
+
     private suspend fun getDoc(url: String): Document =
         if (name == "JavHana") app.get(
             url, headers = androidUaHeaders, interceptor = cfKiller
@@ -106,7 +117,12 @@ open class GenericProvider(
         val poster = posterUrlOf(img)
         return newMovieSearchResponse(title, href, TvType.NSFW) {
             posterUrl = poster
-            posterHeaders = mapOf("Referer" to "$mainUrl/")
+            posterHeaders = if (name == "JavHana") {
+                mapOf(
+                    "Referer" to "$mainUrl/",
+                    "User-Agent" to androidUaHeaders["User-Agent"]!!
+                )
+            } else mapOf("Referer" to "$mainUrl/")
         }
     }
 
@@ -194,7 +210,12 @@ open class GenericProvider(
             ).map { it.text().trim() }.firstOrNull { it.length >= 40 }
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
             posterUrl = poster
-            posterHeaders = mapOf("Referer" to "$mainUrl/")
+            posterHeaders = if (name == "JavHana") {
+                mapOf(
+                    "Referer" to "$mainUrl/",
+                    "User-Agent" to androidUaHeaders["User-Agent"]!!
+                )
+            } else mapOf("Referer" to "$mainUrl/")
             this.plot = plot
         }
     }
@@ -395,125 +416,67 @@ open class GenericProvider(
         }
 
         // JavHana: tombol server .servers button[data-id][data-kind].
-        // hls: GET /play/<id>?json -> {r: playlist}; embed: /play/<id>
-        // redirect ke host embed. data-preview kartu tidak disentuh.
-        for (btn in doc.select(".servers button[data-id]")) {
-            val playId = btn.attr("data-id")
-            val kind = btn.attr("data-kind")
-            if (playId.isBlank()) continue
-            try {
-                if (kind == "hls") {
-                    val json = app.get(
-                        "$mainUrl/play/$playId?json",
-                        headers = androidUaHeaders,
-                        referer = data, interceptor = cfKiller
-                    ).text
-                    val playlist = Regex(""""r"\s*:\s*"([^"]+)"""")
-                        .find(json)?.groupValues?.get(1)
-                        ?.replace("\\/", "/")
-                    val url = playlist?.takeIf { it.startsWith("http") }
-                        ?: "$mainUrl/play/$playId"
-                    callback(
-                        com.lagradost.cloudstream3.utils.newExtractorLink(
-                            source = name,
-                            name = name,
-                            url = url,
-                            com.lagradost.cloudstream3.utils
-                                .ExtractorLinkType.M3U8
-                        ) {
-                            this.referer = data
-                            this.quality =
-                                com.lagradost.cloudstream3.utils
-                                    .Qualities.Unknown.value
+        // /play/<id> butuh cookie pk; hls/direct-mp4 redirect ke media,
+        // embed redirect ke host embed. ?json hanya untuk relay dan
+        // isinya terenkripsi, tidak dipakai.
+        if (name == "JavHana") {
+            val playHeaders = androidUaHeaders +
+                ("Cookie" to "pk=${javHanaPk()}")
+            for (btn in doc.select(".servers button[data-id]")) {
+                val playId = btn.attr("data-id")
+                val kind = btn.attr("data-kind")
+                if (playId.isBlank()) continue
+                try {
+                    val dataSrc = btn.attr("data-src")
+                    if (kind == "embed" && dataSrc.startsWith("http")) {
+                        if (loadExtractor(dataSrc, data, subtitleCallback, callback)) {
+                            found = true
                         }
-                    )
-                    found = true
-                } else if (kind == "embed") {
+                        continue
+                    }
                     val resp = app.get(
                         "$mainUrl/play/$playId",
-                        headers = androidUaHeaders,
-                        referer = data, interceptor = cfKiller
+                        headers = playHeaders, referer = data
                     )
                     val finalUrl = resp.url
-                    if (finalUrl.startsWith("http") &&
-                        !finalUrl.contains("/play/")
-                    ) {
+                    if (!finalUrl.startsWith("http") ||
+                        finalUrl.contains("/play/")
+                    ) continue
+                    if (kind == "embed") {
                         if (loadExtractor(finalUrl, data, subtitleCallback, callback)) {
                             found = true
                         }
-                    }
-                }
-            } catch (_: Throwable) {
-            }
-        }
-        // JavHDPorn: data-mpu dienkripsi RC4 berkunci turunan video-id
-        // (salt beda untuk ver=2 saat enkripsi), hasil dekripsi base64
-        // ganda menjadi token sources; POST video.<domain>/api/play/
-        // {sources, ver} lalu respons data didekripsi cara yang sama
-        // menjadi path embed.
-        val mpu = doc.selectFirst("#video-player[data-mpu]")?.attr("data-mpu")
-        val videoId = doc.selectFirst("[data-video-id]")?.attr("data-video-id")
-        if (!mpu.isNullOrBlank() && !videoId.isNullOrBlank()) {
-            try {
-                val ver = doc.selectFirst("#video-player")?.attr("data-ver")
-                    ?.takeIf { it.isNotBlank() } ?: "2"
-                fun dex(data64: String, encrypt: Boolean): String {
-                    val salt = if (ver == "2" && encrypt) "SyntaxError"
-                        else "_0x58fe15"
-                    val key = android.util.Base64.encodeToString(
-                        (videoId + salt).toByteArray(),
-                        android.util.Base64.NO_WRAP
-                    ).reversed().toByteArray()
-                    val input = android.util.Base64.decode(
-                        data64.replace('-', '+').replace('_', '/')
-                            .let { it + "=".repeat((4 - it.length % 4) % 4) },
-                        android.util.Base64.DEFAULT
-                    )
-                    val sBox = IntArray(256) { it }
-                    var j = 0
-                    for (i in 0..255) {
-                        j = (j + sBox[i] + key[i % key.size].toInt()) and 255
-                        val tmp = sBox[i]; sBox[i] = sBox[j]; sBox[j] = tmp
-                    }
-                    var i2 = 0; var j2 = 0
-                    val plain = ByteArray(input.size)
-                    for (n in input.indices) {
-                        i2 = (i2 + 1) and 255
-                        j2 = (j2 + sBox[i2]) and 255
-                        val tmp = sBox[i2]; sBox[i2] = sBox[j2]; sBox[j2] = tmp
-                        plain[n] = (input[n].toInt() xor
-                            sBox[(sBox[i2] + sBox[j2]) and 255]).toByte()
-                    }
-                    val inner = String(plain).trim()
-                    return String(
-                        android.util.Base64.decode(
-                            inner.replace('-', '+').replace('_', '/')
-                                .let { it + "=".repeat((4 - it.length % 4) % 4) },
-                            android.util.Base64.DEFAULT
+                    } else {
+                        callback(
+                            com.lagradost.cloudstream3.utils.newExtractorLink(
+                                source = name,
+                                name = name,
+                                url = finalUrl,
+                                if (kind == "direct-mp4") {
+                                    com.lagradost.cloudstream3.utils
+                                        .ExtractorLinkType.VIDEO
+                                } else {
+                                    com.lagradost.cloudstream3.utils
+                                        .ExtractorLinkType.M3U8
+                                }
+                            ) {
+                                this.referer = "$mainUrl/"
+                                this.headers = mapOf(
+                                    "User-Agent" to
+                                        androidUaHeaders["User-Agent"]!!
+                                )
+                                this.quality =
+                                    com.lagradost.cloudstream3.utils
+                                        .Qualities.Unknown.value
+                            }
                         )
-                    )
-                }
-                val sources = dex(mpu, true)
-                val host = mainUrl.substringAfter("://")
-                    .removePrefix("www.")
-                val response = app.post(
-                    "https://video.$host/api/play/",
-                    data = mapOf("sources" to sources, "ver" to ver),
-                    referer = data,
-                    interceptor = cfKiller
-                ).text
-                val encData = Regex(""""data"\s*:\s*"([^"]+)"""")
-                    .find(response)?.groupValues?.get(1)
-                if (encData != null) {
-                    val embedPath = dex(encData, false)
-                    val embedUrl = if (embedPath.startsWith("http")) embedPath
-                        else "https:$embedPath"
-                    if (loadExtractor(embedUrl, data, subtitleCallback, callback)) {
                         found = true
                     }
+                } catch (e: Exception) {
+                    // tombol berikutnya
                 }
-            } catch (_: Throwable) {
             }
+            if (found) return true
         }
 
         // JavMost: tombol select_part + variabel YWRzMQo, POST tahap 1
