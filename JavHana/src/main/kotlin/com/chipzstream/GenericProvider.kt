@@ -68,22 +68,14 @@ open class GenericProvider(
         return h.toString(36)
     }
 
-    // Poster JavHana, tiga kasus:
-    // 1. Id katalog DMM biasa / ber-underscore (h_...): poster
-    //    katalog DMM disajikan lewat CDN gambar weserv, karena
-    //    host asal digerbangi UA dan CDN DMM tidak tembus di
-    //    aplikasi pengguna.
-    // 2. Non-DMM (mis. fc2-ppv-5028277-640.webp): tidak ada di
-    //    DMM, poster asal disajikan lewat proxy Photon.
-    // 3. Selain itu: URL apa adanya.
+    // Poster JavHana: semua img.javhana.com dilewatkan proxy
+    // Photon (i0.wp.com). Jalur katalog DMM via weserv terbukti
+    // 404 untuk studio non-DMM / DVD mono (Prestige 118*,
+    // h_1495bank*, MGS, uncensored), sedangkan Photon 196/196
+    // poster lintas studio lolos audit. Poster yang tampil
+    // persis sama dengan di situsnya.
     private fun javHanaPoster(url: String?): String? {
         if (url == null) return null
-        val dmmId = Regex("""img\.javhana\.com/([a-z0-9_]+)(?:-\d+)?\.(?:webp|jpg)""")
-            .find(url)?.groupValues?.get(1)
-        if (dmmId != null) {
-            return "https://images.weserv.nl/?url=" +
-                "awsimgsrc.dmm.com/dig/digital/video/$dmmId/${dmmId}ps.jpg&w=512"
-        }
         if (url.contains("img.javhana.com/")) {
             val bare = url.removePrefix("https://").removePrefix("http://")
             return "https://i0.wp.com/$bare?ssl=1"
