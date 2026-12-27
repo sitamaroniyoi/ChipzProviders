@@ -1,0 +1,17 @@
+package com.chipzstream
+
+import android.content.Context
+import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
+import com.lagradost.cloudstream3.plugins.Plugin
+
+@CloudstreamPlugin
+class JavtifulPlugin : Plugin() {
+    override fun load(context: Context) {
+        registerMainAPI(GenericProvider("Javtiful", "https://javtiful.com"))
+        registerExtractorAPI(EmTurbovid())
+        registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
+        registerExtractorAPI(WatchAdsOnTape())
+        registerExtractorAPI(Fc2Stream())
+        registerExtractorAPI(Luminscdn())
+    }
+}
