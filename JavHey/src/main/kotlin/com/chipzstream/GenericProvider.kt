@@ -49,7 +49,7 @@ open class GenericProvider(
         app.get(url, interceptor = cfKiller).document
 
     private fun Element.toSearchResponse(): SearchResponse? {
-        val link = selectFirst("a[href]") ?: return null
+        val link = if (tagName() == "a") this else selectFirst("a[href]") ?: return null
         val href = link.absUrl("href").ifEmpty { link.attr("href") }
         if (href.isEmpty() || href == mainUrl || href == "$mainUrl/") return null
         if (listOf("/category/", "/tag/", "/genre/", "/page/").any { href.contains(it) }) return null
@@ -73,7 +73,7 @@ open class GenericProvider(
     private fun Document.toSearchResponses(): List<SearchResponse> {
         val items = select(
             "div.post, article.post, article, div.item, div.video-item, " +
-                "div.thumb, div.card, li.post, div.movie-item, div.entry"
+                "div.thumb, div.card, div.video-card, li.post, div.movie-item, div.entry"
         )
         val results = items.mapNotNull { it.toSearchResponse() }
         if (results.size >= 3) return results.distinctBy { it.url }
@@ -130,6 +130,37 @@ open class GenericProvider(
             if (src.isBlank()) continue
             try {
                 if (loadExtractor(src, data, subtitleCallback, callback)) found = true
+            } catch (_: Throwable) {
+            }
+        }
+        // Streamhx (JavSubId/JavSubIndo): halaman download, URL MP4
+        // disamarkan sebagai DL_URL = dec('<base64>') dengan XOR kunci K.
+        for (embed in embedUrls.filter { it.contains("streamhx.win") }) {
+            try {
+                val page = app.get(embed, referer = data).text
+                val key = Regex("""var K = '([^']+)'""").find(page)?.groupValues?.get(1)
+                    ?: continue
+                val encoded = Regex("""DL_URL\s*=\s*dec\('([^']+)'\)""")
+                    .find(page)?.groupValues?.get(1) ?: continue
+                val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                val url = bytes.mapIndexed { i, b ->
+                    (b.toInt() xor key[i % key.length].code).toChar()
+                }.joinToString("")
+                if (url.startsWith("http")) {
+                    callback(
+                        com.lagradost.cloudstream3.utils.newExtractorLink(
+                            source = name,
+                            name = name,
+                            url = url,
+                            com.lagradost.cloudstream3.utils.ExtractorLinkType.VIDEO
+                        ) {
+                            this.referer = embed
+                            this.quality =
+                                com.lagradost.cloudstream3.utils.Qualities.Unknown.value
+                        }
+                    )
+                    found = true
+                }
             } catch (_: Throwable) {
             }
         }
