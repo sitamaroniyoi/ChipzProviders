@@ -1,4 +1,4 @@
-version = 7
+version = 8
 
 cloudstream {
     description = "JAV subtitle Indonesia dari subindojav.com"
