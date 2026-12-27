@@ -27,6 +27,7 @@ jadi tidak perlu ditambahkan manual lagi.
 | Javtiful | https://javtiful.com | JAV dari javtiful.com |
 | LtxJav | https://ltxjav.com | JAV dari ltxjav.com |
 | Roshy | https://roshy.tv | JAV decensored subtitle Inggris |
+| SubindoJav | https://subindojav.com | JAV subtitle Indonesia |
 | Sukawibu | https://sukawibu.com | JAV uncensored subtitle Indonesia |
 | SupJav | https://supjav.com | JAV censored/uncensored, subtitle Inggris & Mandarin |
 
