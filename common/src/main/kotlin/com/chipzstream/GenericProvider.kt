@@ -367,6 +367,15 @@ open class GenericProvider(
             val src = el.absUrl("src").ifEmpty { el.attr("src") }
             if (src.isBlank()) continue
             attemptedEmbeds.add(src)
+            // Embed Dood lama (d0000d.com dll) sekarang redirect ke
+            // playmogo.com dan sering kena challenge di domain lama;
+            // varian domain barunya ikut dicoba fallback generik.
+            val doodId = Regex(
+                """https?://(?:d0000d|d000d|dooood)\.com/e/([A-Za-z0-9_-]+)"""
+            ).find(src)?.groupValues?.get(1)
+            if (doodId != null) {
+                attemptedEmbeds.add("https://playmogo.com/e/$doodId")
+            }
             try {
                 if (loadExtractor(src, data, subtitleCallback, callback)) found = true
             } catch (_: Throwable) {
@@ -1156,11 +1165,17 @@ open class GenericProvider(
             // video normal nol overhead dan yang gagal tidak timeout.
             val adHosts = listOf(
                 "pornfhd.com", "google", "cloudflare", "doubleclick",
-                "popads", "exoclick", "tsyndicate", "jads.co"
+                "popads", "exoclick", "tsyndicate", "jads.co",
+                "pinkyplayground", "royalbluefireplace",
+                "ag_custom_domain", "placement="
             )
+            // Embed player asli (path /e/ /embed/ /v/ /d/) didahulukan
+            // supaya jatah 4 percobaan tidak habis untuk iframe iklan.
+            val embedPath = Regex("""/(?:e|embed|v|d)/[A-Za-z0-9_-]+""")
             for (embed in attemptedEmbeds
                 .filter { it.startsWith("http") && !it.startsWith(mainUrl) }
                 .filter { url -> adHosts.none { url.contains(it) } }
+                .sortedByDescending { embedPath.containsMatchIn(it) }
                 .take(4)
             ) {
                 if (runCatching {
@@ -1197,9 +1212,14 @@ open class GenericProvider(
     ): Boolean {
         if (!embedUrl.startsWith("http")) return false
         var found = false
-        val html = runCatching {
-            app.get(embedUrl, referer = referer, interceptor = cfKiller).text
+        val response = runCatching {
+            app.get(embedUrl, referer = referer, interceptor = cfKiller)
         }.getOrNull() ?: return false
+        val html = response.text
+        // Domain embed lama sering redirect ke mirror baru
+        // (mis. d0000d.com -> playmogo.com); origin untuk request
+        // lanjutan diambil dari URL akhir setelah redirect.
+        val finalUrl = response.url.ifBlank { embedUrl }
         val unpacked = runCatching {
             com.lagradost.cloudstream3.utils.getAndUnpack(html)
         }.getOrDefault("")
@@ -1243,7 +1263,7 @@ open class GenericProvider(
         if (searchPool.contains("/pass_md5/")) {
             runCatching {
                 val origin = Regex("""https?://[^/]+""")
-                    .find(embedUrl)?.value.orEmpty()
+                    .find(finalUrl)?.value.orEmpty()
                 val passPath = Regex("""/pass_md5/[^'"\s]+""")
                     .find(searchPool)?.value
                 val token = Regex("""[?&]token=([^'"&\s]+)""")

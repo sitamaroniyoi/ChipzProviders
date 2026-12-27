@@ -143,6 +143,11 @@ class DoodSh : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
     override var mainUrl = "https://dood.sh"
 }
 
+// Domain Dood terbaru: embed lama d0000d.com sekarang redirect ke sini.
+class Playmogo : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
+    override var mainUrl = "https://playmogo.com"
+}
+
 // Registrasi tunggal untuk semua provider berbasis GenericProvider:
 // daftar superset (termasuk extractor yang dulu hanya ada di satu
 // provider, mis. Bingezove dan domain Dood lama) supaya host mirror
@@ -178,4 +183,5 @@ fun registerCommonExtractors(
     plugin.registerExtractorAPI(D0000d())
     plugin.registerExtractorAPI(DoodPm())
     plugin.registerExtractorAPI(DoodSh())
+    plugin.registerExtractorAPI(Playmogo())
 }
