@@ -92,7 +92,25 @@ class SupJavProvider : MainAPI() {
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
             ?: "SupJav"
         val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
+            ?.takeIf { it.isNotBlank() }
+            ?: doc.selectFirst("meta[name=twitter:image]")?.attr("content")
+                ?.takeIf { it.isNotBlank() }
+            ?: doc.selectFirst("article img, .entry-content img, main img")
+                ?.let { img ->
+                    listOf("data-src", "data-original", "src")
+                        .firstNotNullOfOrNull { attr ->
+                            img.absUrl(attr).takeIf {
+                                it.isNotBlank() && !it.startsWith("data:") &&
+                                    !it.contains("placeholder", ignoreCase = true)
+                            }
+                        }
+                }
         val plot = doc.selectFirst("meta[property=og:description]")?.attr("content")
+            ?.takeIf { it.isNotBlank() }
+            ?: doc.selectFirst("meta[name=description]")?.attr("content")
+                ?.takeIf { it.isNotBlank() }
+            ?: doc.select(".entry-content p, article p, main p")
+                .map { it.text().trim() }.firstOrNull { it.length >= 40 }
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
             posterUrl = poster
             this.plot = plot
