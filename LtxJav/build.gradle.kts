@@ -1,7 +1,7 @@
-version = 1
+version = 2
 
 cloudstream {
-    description = "LtxJav provider by ChipzStream"
+    description = "JAV dari ltxjav.com"
     authors = listOf("ChipzStream")
     status = 1
     tvTypes = listOf("NSFW")

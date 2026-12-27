@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class PornHD8KPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("PornHD8K", "https://en8.pornhd8k.me"))
+        registerMainAPI(GenericProvider("PornHD8K", "https://en8.pornhd8k.me", "en"))
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())

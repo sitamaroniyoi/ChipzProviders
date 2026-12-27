@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class RoshyPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("Roshy", "https://roshy.tv"))
+        registerMainAPI(GenericProvider("Roshy", "https://roshy.tv", "en"))
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())

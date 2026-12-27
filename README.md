@@ -1,58 +1,38 @@
-**⚠️ This is currently under development, dont use it yet if you're not comfortable with constantly merging new changes**
+# ChipzProviders
 
-# `Cloudstream3 Plugin Repo Template`
+Repository provider resmi untuk **ChipzStream** (Cloudstream). Semua provider
+di sini bertipe NSFW dan ditujukan untuk profil YTTA.
 
-Template for a [Cloudstream3](https://github.com/recloudstream) plugin repo
+## Cara pasang
 
-**⚠️ Make sure you check "Include all branches" when using this template**
+Di ChipzStream: Pengaturan -> Ekstensi -> Tambah repositori, masukkan:
 
- 
-## Getting started with writing your first plugin
+```
+https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/main/repo.json
+```
 
-This template includes 1 example plugin.
+Repository ini juga sudah tertanam di ChipzStream mulai versi 1.4.4,
+jadi tidak perlu ditambahkan manual lagi.
 
-1. Open the root build.gradle.kts, read the comments and replace all the placeholders
-2. Familiarize yourself with the project structure. Most files are commented
-3. Build or deploy your first plugin using:
-   - Windows: `.\gradlew.bat ExampleProvider:make` or `.\gradlew.bat ExampleProvider:deployWithAdb`
-   - Linux & Mac: `./gradlew ExampleProvider:make` or `./gradlew ExampleProvider:deployWithAdb`
+## Daftar provider
 
+| Provider | Situs | Keterangan |
+|---|---|---|
+| FreePornVideos | https://freepornvideos.xxx | Video dewasa dari freepornvideos.xxx |
+| JavAsia | https://javasia.cc | JAV subtitle Indonesia, streaming HLS |
+| JavHey | https://javhey.com | JAV subtitle Indonesia |
+| JavSubIndo | https://javsubindo.website | JAV subtitle Indonesia manual, update harian |
+| Javtiful | https://javtiful.com | JAV dari javtiful.com |
+| LtxJav | https://ltxjav.com | JAV dari ltxjav.com |
+| PornHD8K | https://en8.pornhd8k.me | Video dewasa HD/8K dari pornhd8k |
+| Roshy | https://roshy.tv | JAV decensored subtitle Inggris |
+| SubindoJav | https://subindojav.com | JAV subtitle Indonesia |
+| Sukawibu | https://sukawibu.com | JAV uncensored subtitle Indonesia |
+| SupJav | https://supjav.com | JAV censored/uncensored, subtitle Inggris & Mandarin |
 
-## Granting All Files Access on Newer Android Devices
+## Catatan
 
-For local plugin testing, you need to grant the app "All Files Access" on newer Android devices (Android 11 and above). Here’s how to do it:
-
-### Using ADB
-
-* `adb shell appops set --uid PACKAGE_NAME MANAGE_EXTERNAL_STORAGE allow`
-* Replace `PACKAGE_NAME` with the name of the package for the Cloudstream3 version you are using:
-   - debug: `com.lagradost.cloudstream3.prerelease.debug`
-   - prerelease: `com.lagradost.cloudstream3.prerelease`
-   - stable: `com.lagradost.cloudstream3`
-
-### Manually
-
-1. **Open Settings**: Go to your device’s Settings menu.
-
-2. **Navigate to Special Access**:
-   - Tap on "Apps & notifications" or "Apps".
-   - Select "Special app access" or "Special access".
-
-3. **Select All Files Access**:
-   - Tap on "All files access".
-   - It may be under the three vertical dots menu towards the top of the screen.
-
-4. **Grant Access to the App**: Find the app in the list and tap on it to toggle it, if it is not already enabled.
-
-6. **Restart the App**: Close and reopen the app to apply the changes.
-
-
-## License
-
-Everything in this repo is released into the public domain. You may use it however you want with no conditions whatsoever
-
-
-## Attribution
-
-This template as well as the gradle plugin and the whole plugin system is **heavily** based on [Aliucord](https://github.com/Aliucord).
-*Go use it, it's a great mobile discord client mod!*
+- Provider generik memakai penembus Cloudflare bawaan aplikasi dan
+  penerjemah server video (StreamTape, Turbovid, FC2Stream, Luminscdn).
+- Setiap push ke branch `main` otomatis membuild semua provider dan
+  menerbitkan hasilnya ke branch `builds`.

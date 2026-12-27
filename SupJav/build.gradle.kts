@@ -1,7 +1,7 @@
-version = 4
+version = 5
 
 cloudstream {
-    description = "SupJav provider by ChipzStream"
+    description = "JAV censored/uncensored, subtitle Inggris & Mandarin"
     authors = listOf("ChipzStream")
     status = 1
     tvTypes = listOf("NSFW")

@@ -21,10 +21,10 @@ import org.jsoup.nodes.Element
 
 open class GenericProvider(
     override var name: String,
-    override var mainUrl: String
+    override var mainUrl: String,
+    override var lang: String = "en"
 ) : MainAPI() {
     override val supportedTypes = setOf(TvType.NSFW)
-    override var lang = "en"
     override val hasMainPage = true
     private val cfKiller = CloudflareKiller()
 

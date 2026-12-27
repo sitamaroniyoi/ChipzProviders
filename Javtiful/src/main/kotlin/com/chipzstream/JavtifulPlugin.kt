@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class JavtifulPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("Javtiful", "https://javtiful.com"))
+        registerMainAPI(GenericProvider("Javtiful", "https://javtiful.com", "en"))
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())

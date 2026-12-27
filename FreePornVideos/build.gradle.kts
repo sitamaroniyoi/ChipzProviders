@@ -1,7 +1,7 @@
-version = 1
+version = 2
 
 cloudstream {
-    description = "FreePornVideos provider by ChipzStream"
+    description = "Video dewasa dari freepornvideos.xxx"
     authors = listOf("ChipzStream")
     status = 1
     tvTypes = listOf("NSFW")

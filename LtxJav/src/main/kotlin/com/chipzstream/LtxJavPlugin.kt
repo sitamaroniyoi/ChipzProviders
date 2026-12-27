@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class LtxJavPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("LtxJav", "https://ltxjav.com"))
+        registerMainAPI(GenericProvider("LtxJav", "https://ltxjav.com", "en"))
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())

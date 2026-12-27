@@ -1,9 +1,9 @@
-version = 1
+version = 2
 
 cloudstream {
-    description = "SubindoJav provider by ChipzStream"
+    description = "JAV subtitle Indonesia"
     authors = listOf("ChipzStream")
     status = 1
     tvTypes = listOf("NSFW")
-    language = "en"
+    language = "id"
 }

@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class SubindoJavPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("SubindoJav", "https://subindojav.com"))
+        registerMainAPI(GenericProvider("SubindoJav", "https://subindojav.com", "id"))
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())
