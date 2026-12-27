@@ -439,66 +439,9 @@ open class GenericProvider(
         val mpu = doc.selectFirst("#video-player[data-mpu]")?.attr("data-mpu")
         val videoId = doc.selectFirst("[data-video-id]")?.attr("data-video-id")
         if (!mpu.isNullOrBlank() && !videoId.isNullOrBlank()) {
-            try {
-                val ver = doc.selectFirst("#video-player")?.attr("data-ver")
-                    ?.takeIf { it.isNotBlank() } ?: "2"
-                fun dex(data64: String, encrypt: Boolean): String {
-                    val salt = if (ver == "2" && encrypt) "SyntaxError"
-                        else "_0x58fe15"
-                    val key = android.util.Base64.encodeToString(
-                        (videoId + salt).toByteArray(),
-                        android.util.Base64.NO_WRAP
-                    ).reversed().toByteArray()
-                    val input = android.util.Base64.decode(
-                        data64.replace('-', '+').replace('_', '/')
-                            .let { it + "=".repeat((4 - it.length % 4) % 4) },
-                        android.util.Base64.DEFAULT
-                    )
-                    val sBox = IntArray(256) { it }
-                    var j = 0
-                    for (i in 0..255) {
-                        j = (j + sBox[i] + key[i % key.size].toInt()) and 255
-                        val tmp = sBox[i]; sBox[i] = sBox[j]; sBox[j] = tmp
-                    }
-                    var i2 = 0; var j2 = 0
-                    val plain = ByteArray(input.size)
-                    for (n in input.indices) {
-                        i2 = (i2 + 1) and 255
-                        j2 = (j2 + sBox[i2]) and 255
-                        val tmp = sBox[i2]; sBox[i2] = sBox[j2]; sBox[j2] = tmp
-                        plain[n] = (input[n].toInt() xor
-                            sBox[(sBox[i2] + sBox[j2]) and 255]).toByte()
-                    }
-                    val inner = String(plain).trim()
-                    return String(
-                        android.util.Base64.decode(
-                            inner.replace('-', '+').replace('_', '/')
-                                .let { it + "=".repeat((4 - it.length % 4) % 4) },
-                            android.util.Base64.DEFAULT
-                        )
-                    )
-                }
-                val sources = dex(mpu, true)
-                val host = mainUrl.substringAfter("://")
-                    .removePrefix("www.")
-                val response = app.post(
-                    "https://video.$host/api/play/",
-                    data = mapOf("sources" to sources, "ver" to ver),
-                    referer = data,
-                    interceptor = cfKiller
-                ).text
-                val encData = Regex(""""data"\s*:\s*"([^"]+)"""")
-                    .find(response)?.groupValues?.get(1)
-                if (encData != null) {
-                    val embedPath = dex(encData, false)
-                    val embedUrl = if (embedPath.startsWith("http")) embedPath
-                        else "https:$embedPath"
-                    if (loadExtractor(embedUrl, data, subtitleCallback, callback)) {
-                        found = true
-                    }
-                }
-            } catch (_: Throwable) {
-            }
+            // POST /api/play/ dilewati: endpoint-nya pindah dan kena
+            // Cloudflare POST challenge, jalur WebView di bawah yang
+            // terbukti tembus dari logcat.
             if (!found) {
                 // POST /api/play/ kena Cloudflare Managed Challenge dan
                 // cfKiller tidak bisa menembusnya (challenge hanya di
@@ -511,10 +454,10 @@ open class GenericProvider(
                 try {
                     val resolver = WebViewResolver(
                         interceptUrl = Regex(
-                            """^(?!https?://[^/]*pornfhd\.com)(?!https?://(?:www\.)?javhdporn\.net).*(?:\.m3u8(\?|$)|/(?:e|embed|v)/[A-Za-z0-9_-]+)"""
+                            """^(?!https?://[^/]*pornfhd\.com)(?!.*Top_Banner).*\.(?:m3u8|mp4)(\?|$)"""
                         ),
                         additionalUrls = listOf(
-                            Regex("""^(?!https?://[^/]*(?:pornfhd\.com|javhdporn\.net|google|cloudflare|cdnjs|jsdelivr|githubusercontent|whitetrafsa|tybacogytygogi|tsyndicate|alaphoid|jads\.co))https?://.*""")
+                            Regex("""^(?!https?://[^/]*(?:pornfhd\.com|javhdporn\.net|jwpcdn\.com|stackpath|google|cloudflare|cdnjs|jsdelivr|githubusercontent|whitetrafsa|tybacogytygogi|tsyndicate|alaphoid|jads\.co|udzpel\.com|wpadmngr\.com|bitesizedability\.com))https?://.*""")
                         ),
                         userAgent = null,
                         useOkhttp = false,
@@ -541,9 +484,9 @@ open class GenericProvider(
                     )
                     val (finalRequest, collected) =
                         resolver.resolveUsingWebView(data, mainUrl)
-                    val candidates = (listOfNotNull(finalRequest) + collected)
-                        .map { it.url.toString() }
-                        .distinct()
+                    val reqMap = (listOfNotNull(finalRequest) + collected)
+                        .associateBy { it.url.toString() }
+                    val candidates = reqMap.keys
                         .filter { u ->
                             !Regex(
                                 """\.(css|js|png|jpg|jpeg|gif|svg|woff2?|ico)(\?|$)"""
@@ -555,6 +498,8 @@ open class GenericProvider(
                         if (Regex("""\.(m3u8|mp4)(\?|$)""")
                                 .containsMatchIn(candidate)
                         ) {
+                            val reqRef =
+                                reqMap[candidate]?.header("Referer").orEmpty()
                             callback(
                                 com.lagradost.cloudstream3.utils.newExtractorLink(
                                     source = name,
@@ -567,7 +512,10 @@ open class GenericProvider(
                                         com.lagradost.cloudstream3.utils
                                             .ExtractorLinkType.VIDEO
                                 ) {
-                                    this.referer = "$mainUrl/"
+                                    // Halaman player memakai meta
+                                    // no-referrer; pakai Referer asli
+                                    // request WebView (atau kosong).
+                                    this.referer = reqRef
                                     this.quality =
                                         com.lagradost.cloudstream3.utils
                                             .Qualities.Unknown.value
