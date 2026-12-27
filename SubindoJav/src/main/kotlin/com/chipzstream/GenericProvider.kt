@@ -383,7 +383,7 @@ open class GenericProvider(
                         // CryptoJS AES, passphrase = potongan tengah pox,
                         // dp = base64 JSON {ct, iv, s}.
                         try {
-                            val page = app.get(url, referer = data).text
+                            val page = app.get(url, referer = data, interceptor = cfKiller).text
                             val pox = Regex("""let pox = '([^']+)'""")
                                 .find(page)?.groupValues?.get(1)
                             val dp = Regex("""let dp = '([^']+)'""")
@@ -450,7 +450,10 @@ open class GenericProvider(
                                     // memutarnya memicu source error 2004.
                                     val validPlaylist = plainUrl.contains(".m3u8") &&
                                         runCatching {
-                                            app.get(plainUrl, referer = url).text
+                                            app.get(
+                                                plainUrl,
+                                                interceptor = cfKiller
+                                            ).text
                                                 .trimStart().startsWith("#EXTM3U")
                                         }.getOrDefault(false)
                                     if (validPlaylist) {
@@ -468,7 +471,10 @@ open class GenericProvider(
                                                     com.lagradost.cloudstream3.utils
                                                         .ExtractorLinkType.M3U8
                                                 ) {
-                                                    this.referer = url
+                                                    // Referer server embed memicu
+                                                    // 429 di segmen Streamget;
+                                                    // tanpa Referer segmen 206.
+                                                    this.referer = ""
                                                     this.headers = mapOf(
                                                         "User-Agent" to
                                                             "Mozilla/5.0 (Linux; Android 13) " +
