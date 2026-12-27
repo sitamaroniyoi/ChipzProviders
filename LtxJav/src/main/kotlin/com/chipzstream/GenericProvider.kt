@@ -46,8 +46,21 @@ open class GenericProvider(
         }
     }
 
+    // UA desktop bawaan aplikasi kena challenge Cloudflare di situs
+    // ini (halaman detail/embed kembali sebagai shell tanpa iframe),
+    // UA Android lolos bersih.
+    private val androidUaHeaders = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 14; Pixel 8) " +
+            "AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/131.0 Mobile Safari/537.36",
+        "Accept-Language" to "en,id;q=0.8"
+    )
+
     private suspend fun getDoc(url: String): Document =
-        app.get(url, interceptor = cfKiller).document
+        if (name == "LtxJav") app.get(
+            url, headers = androidUaHeaders, interceptor = cfKiller
+        ).document
+        else app.get(url, interceptor = cfKiller).document
 
     // Poster dari <img>: alamat asli sering di data-src/data-original/
     // srcset, sedangkan src hanya placeholder lazy-load.
@@ -197,6 +210,15 @@ open class GenericProvider(
             runCatching { getDoc(data) }.getOrNull()
                 ?.takeIf { it.html().contains("select_part") }
                 ?.let { doc = it }
+        }
+        if (name == "LtxJav" && doc.select("iframe[src]").isEmpty()) {
+            // Detail kena shell challenge: tidak ada iframe player.
+            repeat(2) {
+                if (doc.select("iframe[src]").isNotEmpty()) return@repeat
+                runCatching { getDoc(data) }.getOrNull()
+                    ?.takeIf { it.select("iframe[src]").isNotEmpty() }
+                    ?.let { doc = it }
+            }
         }
         var found = false
 
@@ -651,13 +673,12 @@ open class GenericProvider(
                 val embedUrl = resolveUrl(el.attr("src")) ?: continue
                 if (!embedUrl.startsWith(mainUrl)) continue
                 try {
-                    var embedHtml = app.get(
-                        embedUrl, referer = data, interceptor = cfKiller
-                    ).text
-                    if (!embedHtml.contains("const play")) {
-                        // Kadang yang kembali shell bot-filter; coba sekali lagi.
+                    var embedHtml = ""
+                    repeat(3) {
+                        if (embedHtml.contains("const play")) return@repeat
                         embedHtml = app.get(
-                            embedUrl, referer = data, interceptor = cfKiller
+                            embedUrl, headers = androidUaHeaders,
+                            referer = data, interceptor = cfKiller
                         ).text
                     }
                     val playJson = Regex("""const play = (\{.*?\});""")
@@ -674,7 +695,8 @@ open class GenericProvider(
                     if (playB != null) payload["b"] = playB
                     val resp = app.post(
                         "$mainUrl/p/t/$code",
-                        headers = mapOf("Origin" to mainUrl),
+                        headers = androidUaHeaders +
+                            ("Origin" to mainUrl),
                         referer = embedUrl,
                         json = payload,
                         interceptor = cfKiller
