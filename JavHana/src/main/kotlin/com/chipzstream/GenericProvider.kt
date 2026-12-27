@@ -68,14 +68,22 @@ open class GenericProvider(
         return h.toString(36)
     }
 
-    // Poster JavHana digerbangi UA di host gambarnya dan header poster
-    // tidak selalu sampai ke pemuat gambar, jadi poster dilewatkan
-    // proxy gambar publik yang mengambilnya dari sisi server.
+    // Poster JavHana: host gambar aslinya digerbangi UA dan proxy
+    // gambar publik tidak tembus di aplikasi, jadi poster diambil
+    // dari CDN katalog DMM dengan id yang sama persis dengan nama
+    // file poster aslinya (mis. 1fns00286-640.webp -> 1fns00286).
+    // Pola yang tidak dikenal jatuh ke proxy Photon.
     private fun javHanaPoster(url: String?): String? {
         if (url == null) return null
+        val id = Regex("""img\.javhana\.com/([a-z0-9]+)(?:-\d+)?\.(?:webp|jpg)""")
+            .find(url)?.groupValues?.get(1)
+        if (id != null) {
+            return "https://awsimgsrc.dmm.com/dig/digital/video/" +
+                "$id/${id}ps.jpg"
+        }
         val bare = url.removePrefix("https://").removePrefix("http://")
         val sep = if (bare.contains("?")) "&" else "?"
-        return "https://i0.wp.com/$bare${sep}ssl=1&cb=8"
+        return "https://i0.wp.com/$bare${sep}ssl=1&cb=9"
     }
 
     private suspend fun getDoc(url: String): Document =
