@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class FreePornVideosPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("FreePornVideos", "https://freepornvideos.xxx", "en"))
+        registerMainAPI(GenericProvider("FreePornVideos", "https://www.freepornvideos.xxx", "en", listOf("/most-popular/" to "Populer", "/top-rated/" to "Rating Tertinggi"), "/latest-updates/"))
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())
