@@ -629,7 +629,10 @@ open class GenericProvider(
                                         ) {
                                             this.referer = embed
                                             this.headers = mapOf(
-                                                "User-Agent" to desktopUa
+                                                "User-Agent" to desktopUa,
+                                                "Origin" to Regex(
+                                                    "^https?://[^/]+"
+                                                ).find(embed)?.value.orEmpty()
                                             )
                                             this.quality =
                                                 com.lagradost.cloudstream3.utils
