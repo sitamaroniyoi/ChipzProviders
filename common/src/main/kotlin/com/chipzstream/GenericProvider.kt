@@ -175,7 +175,8 @@ open class GenericProvider(
             page <= 1 -> request.data
             name == "LtxJav" -> request.data +
                 (if (request.data.contains("?")) "&page=$page" else "?page=$page")
-            name == "JavHey" || name == "JavHana" -> "${request.data}?page=$page"
+            name == "JavHey" || name == "JavHana" || name == "Javtiful" ->
+                "${request.data}?page=$page"
             name == "FreePornVideos" -> "${request.data}$page/"
             else -> "${request.data}/page/$page"
         }
@@ -309,6 +310,83 @@ open class GenericProvider(
         // Semua URL embed yang dicoba cabang mana pun, untuk fallback
         // generik + log ChipzNoLink di akhir kalau tidak ada link.
         val attemptedEmbeds = linkedSetOf<String>()
+
+        // Javtiful: konfigurasi player di script#watch-config berisi
+        // videoId + playback.ticket; POST ticket ke
+        // /video/<videoId>/playback mengembalikan sources media
+        // langsung. Kalau jalur ini menghasilkan link, selesai di
+        // sini supaya tidak membuang waktu ke fallback generik.
+        if (name == "Javtiful") {
+            val watchConfig = doc.selectFirst("script#watch-config")?.data()
+            if (!watchConfig.isNullOrBlank()) {
+                val emittedBefore = emittedCount
+                try {
+                    val config = org.json.JSONObject(watchConfig)
+                    val videoId = config.optString("videoId")
+                    val ticket = config.optJSONObject("playback")
+                        ?.optString("ticket").orEmpty()
+                    if (videoId.isNotBlank() && ticket.isNotBlank()) {
+                        val resp = app.post(
+                            "$mainUrl/video/$videoId/playback",
+                            headers = mapOf(
+                                "X-Requested-With" to "XMLHttpRequest",
+                                "Accept" to "application/json",
+                                "Origin" to mainUrl
+                            ),
+                            referer = data,
+                            data = mapOf("ticket" to ticket),
+                            interceptor = cfKiller
+                        ).text
+                        val sources = org.json.JSONObject(resp)
+                            .optJSONArray("sources")
+                        if (sources != null) {
+                            for (i in 0 until sources.length()) {
+                                val item = sources.optJSONObject(i) ?: continue
+                                val src = item.optString("src")
+                                if (src.isBlank()) continue
+                                val mediaUrl = when {
+                                    src.startsWith("//") -> "https:$src"
+                                    src.startsWith("/") -> "$mainUrl$src"
+                                    else -> src
+                                }
+                                val linkType = if (
+                                    item.optString("type")
+                                        .contains("mpegurl", ignoreCase = true) ||
+                                    src.contains(".m3u8", ignoreCase = true)
+                                ) {
+                                    com.lagradost.cloudstream3.utils
+                                        .ExtractorLinkType.M3U8
+                                } else {
+                                    com.lagradost.cloudstream3.utils
+                                        .ExtractorLinkType.VIDEO
+                                }
+                                val quality = item.optInt(
+                                    "size",
+                                    com.lagradost.cloudstream3.utils
+                                        .Qualities.Unknown.value
+                                )
+                                val label = item.optString("label")
+                                    .ifBlank { "${quality}p" }
+                                trackedCallback(
+                                    com.lagradost.cloudstream3.utils
+                                        .newExtractorLink(
+                                            source = name,
+                                            name = "$name $label",
+                                            url = mediaUrl,
+                                            linkType
+                                        ) {
+                                            this.referer = data
+                                            this.quality = quality
+                                        }
+                                )
+                            }
+                        }
+                    }
+                } catch (_: Throwable) {
+                }
+                if (emittedCount > emittedBefore) return true
+            }
+        }
 
         // Media langsung di <video><source> (FreePornVideos/KVS): tidak ada
         // extractor terdaftar untuk domainnya, jadi callback langsung.
