@@ -1216,7 +1216,7 @@ open class GenericProvider(
                 .containsMatchIn(u)
         }
 
-        fun emit(url: String, label: String, refererUrl: String) {
+        suspend fun emit(url: String, label: String, refererUrl: String) {
             callback(
                 com.lagradost.cloudstream3.utils.newExtractorLink(
                     source = name,
