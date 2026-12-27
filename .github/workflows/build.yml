@@ -1,0 +1,35 @@
+name: Build Providers
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+permissions:
+  contents: write
+concurrency:
+  group: build-providers
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build cs3 and plugins.json
+        run: ./gradlew make makePluginsJson --console=plain
+      - name: Publish to builds branch
+        run: |
+          mkdir -p /tmp/builds
+          cp build/plugins.json /tmp/builds/
+          find . -name '*.cs3' -path '*/build/*' -exec cp {} /tmp/builds/ \;
+          ls -la /tmp/builds
+          git config user.name "ChipzStream"
+          git config user.email "chipz@local"
+          git checkout --orphan builds
+          git rm -rf . --quiet || true
+          cp /tmp/builds/* .
+          git add -A
+          git commit -m "Provider builds $(date -u +%F)"
+          git push -f origin builds
