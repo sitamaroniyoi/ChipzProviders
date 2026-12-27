@@ -30,6 +30,7 @@ jadi tidak perlu ditambahkan manual lagi.
 | SubindoJav | https://subindojav.com | JAV subtitle Indonesia |
 | Sukawibu | https://sukawibu.com | JAV uncensored subtitle Indonesia |
 | SupJav | https://supjav.com | JAV censored/uncensored, subtitle Inggris & Mandarin |
+| MissAV | https://missav.ws | JAV censored/uncensored, FC2, Madou |
 
 ## Catatan
 

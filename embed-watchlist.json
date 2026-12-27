@@ -517,6 +517,14 @@
     "royalbluefireplace.com": "iframe banner iklan 300x100 placement mobile_header HDPorn92, bukan host video"
   },
   "ditangani_generik": {
+    "surrit.com": {
+      "terbukti_di": {
+        "MissAV": {
+          "catatan": "HLS dari script ter-pack eval(function(p,a,c,k,e,d)), host CDN bergilir c/b/surrit.com"
+        }
+      },
+      "catatan": "Ditangani MissAVProvider.loadLinks (JsUnpacker)."
+    },
     "jav.si": {
       "terbukti_di": {
         "Javtiful": {
