@@ -11,6 +11,7 @@ import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mainPageOf
 import com.lagradost.cloudstream3.network.CloudflareKiller
+import com.lagradost.cloudstream3.network.WebViewResolver
 import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newMovieLoadResponse
 import com.lagradost.cloudstream3.newMovieSearchResponse
@@ -497,6 +498,58 @@ open class GenericProvider(
                     }
                 }
             } catch (_: Throwable) {
+            }
+            if (!found) {
+                // POST /api/play/ kena Cloudflare Managed Challenge dan
+                // cfKiller tidak bisa menembusnya (challenge hanya di
+                // POST, WebView cfKiller membuka GET). Jalur WebView:
+                // buka halaman video, klik tombol play biar script
+                // player situs sendiri yang POST dan lolos CF native,
+                // lalu tangkap URL embed/media yang dimuat sesudahnya.
+                try {
+                    val resolver = WebViewResolver(
+                        interceptUrl = Regex(
+                            """\\.(m3u8|mp4)(\\?|$)"""
+                        ),
+                        additionalUrls = listOf(Regex("""https?://.*""")),
+                        userAgent = null,
+                        useOkhttp = false,
+                        script = """
+                            setInterval(function() {
+                                var b = document.querySelector(
+                                    '.play-button, #video-player, .vjs-big-play-button'
+                                );
+                                if (b) b.click();
+                            }, 1500);
+                        """.trimIndent(),
+                        timeout = 45_000L
+                    )
+                    val (finalRequest, collected) =
+                        resolver.resolveUsingWebView(data, mainUrl)
+                    val candidates = (listOfNotNull(finalRequest) + collected)
+                        .map { it.url.toString() }
+                        .distinct()
+                        .filter { u ->
+                            val host = u.substringAfter("://")
+                                .substringBefore("/")
+                            !host.endsWith("javhdporn.net") &&
+                                !host.contains("google") &&
+                                !host.contains("cloudflare") &&
+                                !Regex(
+                                    """\\.(css|js|png|jpg|jpeg|gif|svg|woff2?|ico)(\\?|$)"""
+                                ).containsMatchIn(u)
+                        }
+                        .take(8)
+                    for (candidate in candidates) {
+                        if (loadExtractor(
+                                candidate, data, subtitleCallback, callback
+                            )
+                        ) {
+                            found = true
+                        }
+                    }
+                } catch (_: Throwable) {
+                }
             }
         }
 

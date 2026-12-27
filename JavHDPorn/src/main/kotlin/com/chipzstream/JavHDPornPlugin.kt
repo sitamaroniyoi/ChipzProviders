@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class JavHDPornPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("JavHDPorn", "https://www.javhdporn.net", "en", listOf("/category/uncensored" to "Uncensored", "/category/decensored" to "Decensored", "/category/uncensored/fc2-ppv" to "FC2 PPV", "/category/censored/english-subtitle" to "English Subtitle", "/category/amateur" to "Amateur", "/category/uncensored/tokyo-hot" to "Tokyo Hot")))
+        registerMainAPI(GenericProvider("JavHDPorn", "https://www.javhdporn.net", "en", listOf("/v7/category/uncensored/" to "Uncensored", "/v11/category/decensored/" to "Decensored", "/v3/category/uncensored/fc2-ppv/" to "FC2 PPV", "/v5/category/censored/english-subtitle/" to "English Subtitle", "/v1/category/amateur/" to "Amateur")))
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())
