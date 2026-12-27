@@ -73,9 +73,9 @@ open class GenericProvider(
     // proxy gambar publik yang mengambilnya dari sisi server.
     private fun javHanaPoster(url: String?): String? {
         if (url == null) return null
-        val encoded = java.net.URLEncoder.encode(url, "UTF-8")
-        return "https://external-content.duckduckgo.com/iu/?u=" +
-            encoded + "&f=1&nofb=1"
+        val bare = url.removePrefix("https://").removePrefix("http://")
+        val sep = if (bare.contains("?")) "&" else "?"
+        return "https://i0.wp.com/$bare${sep}ssl=1"
     }
 
     private suspend fun getDoc(url: String): Document =
@@ -445,13 +445,17 @@ open class GenericProvider(
                         else -> 1
                     }
                 }
-            // Validasi playlist + segmen pertama sebelum callback,
-            // supaya source yang tampil memang bisa diputar dan user
-            // tidak perlu retry manual menebak server yang hidup.
+            // Skor validasi playlist + segmen pertama: 2 = segmen
+            // terbukti bisa diunduh, 1 = playlist sehat, 0 = gagal
+            // divalidasi. Validasi hanya untuk mengurutkan, TIDAK
+            // membuang link: kalau semua skor 0, link tetap
+            // di-callback seperti perilaku sebelumnya (fail-open),
+            // karena CDN bisa menolak request validasi tapi tetap
+            // melayani player.
             suspend fun validateHls(
                 playlistUrl: String,
                 headers: Map<String, String>
-            ): Boolean {
+            ): Int {
                 fun resolveAgainst(base: String, ref: String): String =
                     when {
                         ref.startsWith("http") -> ref
@@ -460,43 +464,58 @@ open class GenericProvider(
                             Regex("https?://[^/]+").find(base)!!.value + ref
                         else -> base.substringBeforeLast("/") + "/" + ref
                     }
-                var current = playlistUrl
-                repeat(2) {
-                    val text = app.get(
-                        current, headers = headers, referer = "$mainUrl/"
-                    ).text
-                    if (!text.trimStart().startsWith("#EXTM3U")) {
-                        return false
+                return try {
+                    var current = playlistUrl
+                    var score = 0
+                    repeat(2) {
+                        val text = app.get(
+                            current, headers = headers, referer = "$mainUrl/"
+                        ).text
+                        if (!text.trimStart().startsWith("#EXTM3U")) {
+                            return 0
+                        }
+                        score = 1
+                        val first = text.lineSequence()
+                            .map { it.trim() }
+                            .firstOrNull {
+                                it.isNotEmpty() && !it.startsWith("#")
+                            } ?: return score
+                        val target = resolveAgainst(current, first)
+                        val isSegment = listOf(".ts", ".mp4", ".m4s", ".aac")
+                            .any { target.contains(it) }
+                        if (isSegment) {
+                            val seg = app.get(
+                                target,
+                                headers = headers +
+                                    ("Range" to "bytes=0-1023"),
+                                referer = "$mainUrl/"
+                            )
+                            return if (
+                                seg.okhttpResponse.code in 200..299 &&
+                                seg.body.bytes().isNotEmpty()
+                            ) 2 else score
+                        }
+                        current = target
                     }
-                    val first = text.lineSequence()
-                        .map { it.trim() }
-                        .firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
-                        ?: return false
-                    val target = resolveAgainst(current, first)
-                    val isSegment = listOf(".ts", ".mp4", ".m4s", ".aac")
-                        .any { target.contains(it) }
-                    if (isSegment) {
-                        val seg = app.get(
-                            target,
-                            headers = headers +
-                                ("Range" to "bytes=0-1023"),
-                            referer = "$mainUrl/"
-                        )
-                        return seg.okhttpResponse.code in 200..299 &&
-                            seg.body.bytes().isNotEmpty()
-                    }
-                    current = target
+                    score
+                } catch (e: Exception) {
+                    0
                 }
-                return false
             }
-            var validated = 0
+            val linkHeaders = mapOf(
+                "User-Agent" to androidUaHeaders["User-Agent"]!!,
+                "Cookie" to "pk=$pk"
+            )
+            // (url, kind, skor)
+            val candidates = mutableListOf<Triple<String, String, Int>>()
             var hlsTries = 0
             for (btn in buttons) {
-                if (validated >= 2 || hlsTries >= 6) break
+                if (hlsTries >= 6) break
+                if (candidates.count { it.third == 2 } >= 2) break
                 val playId = btn.attr("data-id")
                 val kind = btn.attr("data-kind")
                 if (playId.isBlank()) continue
-                if (kind == "embed" && found) continue
+                if (kind == "embed" && candidates.isNotEmpty()) continue
                 try {
                     val dataSrc = btn.attr("data-src")
                     if (kind == "embed" && dataSrc.startsWith("http")) {
@@ -539,42 +558,40 @@ open class GenericProvider(
                         }
                     } else {
                         hlsTries++
-                        val linkHeaders = mapOf(
-                            "User-Agent" to androidUaHeaders["User-Agent"]!!,
-                            "Cookie" to "pk=$pk"
-                        )
-                        if (kind != "direct-mp4" &&
-                            !validateHls(finalUrl, linkHeaders)
-                        ) continue
-                        validated++
-                        callback(
-                            com.lagradost.cloudstream3.utils.newExtractorLink(
-                                source = name,
-                                name = "Server $validated",
-                                url = finalUrl,
-                                if (kind == "direct-mp4") {
-                                    com.lagradost.cloudstream3.utils
-                                        .ExtractorLinkType.VIDEO
-                                } else {
-                                    com.lagradost.cloudstream3.utils
-                                        .ExtractorLinkType.M3U8
-                                }
-                            ) {
-                                this.referer = "$mainUrl/"
-                                // Cookie pk ikut: sebagian CDN playlist
-                                // ikut memeriksanya, tanpa itu 403.
-                                this.headers = linkHeaders
-                                this.quality =
-                                    com.lagradost.cloudstream3.utils
-                                        .Qualities.Unknown.value
-                            }
-                        )
-                        found = true
+                        val score = if (kind == "direct-mp4") 2
+                            else validateHls(finalUrl, linkHeaders)
+                        candidates.add(Triple(finalUrl, kind, score))
                     }
                 } catch (e: Exception) {
                     // tombol berikutnya
                 }
             }
+            candidates.sortedByDescending { it.third }.take(2)
+                .forEachIndexed { index, (url, kind, _) ->
+                    callback(
+                        com.lagradost.cloudstream3.utils.newExtractorLink(
+                            source = name,
+                            name = "Server ${index + 1}",
+                            url = url,
+                            if (kind == "direct-mp4") {
+                                com.lagradost.cloudstream3.utils
+                                    .ExtractorLinkType.VIDEO
+                            } else {
+                                com.lagradost.cloudstream3.utils
+                                    .ExtractorLinkType.M3U8
+                            }
+                        ) {
+                            this.referer = "$mainUrl/"
+                            // Cookie pk ikut: sebagian CDN playlist
+                            // ikut memeriksanya, tanpa itu 403.
+                            this.headers = linkHeaders
+                            this.quality =
+                                com.lagradost.cloudstream3.utils
+                                    .Qualities.Unknown.value
+                        }
+                    )
+                    found = true
+                }
             if (found) return true
         }
 
