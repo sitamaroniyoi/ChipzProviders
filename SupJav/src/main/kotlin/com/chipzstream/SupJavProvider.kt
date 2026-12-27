@@ -220,3 +220,21 @@ class Morencius : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
     override var mainUrl = "https://morencius.com"
     override val requiresReferer = false
 }
+
+class Minochinos : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://minochinos.com"
+    override val requiresReferer = false
+}
+
+class Dingtezuni : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://dingtezuni.com"
+    override val requiresReferer = false
+}
+
+class D000d : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
+    override var mainUrl = "https://d000d.com"
+}
+
+class StreamtapeXyz : com.lagradost.cloudstream3.extractors.StreamTape() {
+    override var mainUrl = "https://streamtape.xyz"
+}
