@@ -73,3 +73,8 @@ class Streamvid : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
     override var mainUrl = "https://streamvid.dev"
     override val requiresReferer = false
 }
+
+class Morencius : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://morencius.com"
+    override val requiresReferer = false
+}

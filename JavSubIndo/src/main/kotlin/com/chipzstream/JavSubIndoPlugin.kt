@@ -19,5 +19,6 @@ class JavSubIndoPlugin : Plugin() {
         registerExtractorAPI(Kamehaus())
         registerExtractorAPI(Streamget())
         registerExtractorAPI(Streamvid())
+        registerExtractorAPI(Morencius())
     }
 }
