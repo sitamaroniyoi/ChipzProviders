@@ -273,6 +273,19 @@ open class GenericProvider(
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
+        // Hitung link yang benar-benar ter-emit: boolean return
+        // loadExtractor() tidak bisa dipercaya (bisa true tanpa
+        // callback, atau sebaliknya), jadi semua jalur callback
+        // di loadLinks lewat pembungkus ini.
+        var emittedCount = 0
+        val trackedCallback: (ExtractorLink) -> Unit = { link ->
+            emittedCount++
+            callback(link)
+        }
+        // Domain Dood lama (termasuk /d/) -> mirror playmogo.com.
+        val doodRegex = Regex(
+            """https?://(?:d0+d|doo+d|dood(?:stream|cdn|s)?|ds2play)\.[a-z]{2,4}/(?:e|d)/([A-Za-z0-9_-]+)"""
+        )
         var doc = getDoc(data)
         if (name == "JavMost") {
             var attempts = 0
@@ -293,7 +306,6 @@ open class GenericProvider(
                     ?.let { doc = it }
             }
         }
-        var found = false
         // Semua URL embed yang dicoba cabang mana pun, untuk fallback
         // generik + log ChipzNoLink di akhir kalau tidak ada link.
         val attemptedEmbeds = linkedSetOf<String>()
@@ -306,7 +318,7 @@ open class GenericProvider(
             if (!src.contains(".mp4") && !src.contains(".m3u8")) continue
             val quality = el.attr("label").filter { it.isDigit() }.toIntOrNull()
                 ?: com.lagradost.cloudstream3.utils.Qualities.Unknown.value
-            callback(
+            trackedCallback(
                 com.lagradost.cloudstream3.utils.newExtractorLink(
                     source = name,
                     name = "$name ${quality}p",
@@ -317,7 +329,6 @@ open class GenericProvider(
                     this.quality = quality
                 }
             )
-            found = true
         }
         // JavHey: daftar embed disembunyikan base64 di input#links,
         // dipisah ",,,". Isinya player sendiri (domain berputar
@@ -340,7 +351,7 @@ open class GenericProvider(
                         for (match in Regex("""[^\s"'\\]+\.m3u8[^\s"'\\]*""").findAll(page)) {
                             val url = if (match.value.startsWith("http")) match.value
                                 else origin + "/" + match.value.trimStart('/')
-                            callback(
+                            trackedCallback(
                                 com.lagradost.cloudstream3.utils.newExtractorLink(
                                     source = name,
                                     name = name,
@@ -352,12 +363,9 @@ open class GenericProvider(
                                         com.lagradost.cloudstream3.utils.Qualities.Unknown.value
                                 }
                             )
-                            found = true
                         }
                     } else if (embed.contains("/e/")) {
-                        if (loadExtractor(embed, data, subtitleCallback, callback)) {
-                            found = true
-                        }
+                        loadExtractor(embed, data, subtitleCallback, trackedCallback)
                     }
                 } catch (_: Throwable) {
                 }
@@ -366,25 +374,31 @@ open class GenericProvider(
         for (el in doc.select("iframe[src], embed[src]")) {
             val src = el.absUrl("src").ifEmpty { el.attr("src") }
             if (src.isBlank()) continue
-            attemptedEmbeds.add(src)
-            // Embed Dood lama (d0000d.com dll) sekarang redirect ke
-            // playmogo.com dan sering kena challenge di domain lama;
-            // varian domain barunya ikut dicoba fallback generik.
-            val doodId = Regex(
-                """https?://(?:d0000d|d000d|dooood)\.com/e/([A-Za-z0-9_-]+)"""
-            ).find(src)?.groupValues?.get(1)
+            // Embed Dood lama (d0000d.com, dood.yt, ds2play.com dll,
+            // path /e/ maupun /d/) sekarang redirect ke playmogo.com
+            // dan sering kena challenge/timeout di domain lama;
+            // mirror-nya dimasukkan ke antrean fallback SEBELUM
+            // domain lama supaya didahulukan.
+            val doodId = doodRegex.find(src)?.groupValues?.get(1)
             if (doodId != null) {
                 attemptedEmbeds.add("https://playmogo.com/e/$doodId")
             }
+            attemptedEmbeds.add(src)
             try {
-                if (loadExtractor(src, data, subtitleCallback, callback)) found = true
+                loadExtractor(src, data, subtitleCallback, trackedCallback)
             } catch (_: Throwable) {
             }
         }
         val embedRegex = Regex("""https?://[A-Za-z0-9.-]+/(?:e|embed|v|d)/[A-Za-z0-9_-]+""")
         val embedUrls = embedRegex.findAll(doc.html().replace("\\/", "/"))
             .map { it.value }.distinct().filter { !it.startsWith(mainUrl) }
-        embedUrls.forEach { attemptedEmbeds.add(it) }
+        for (embed in embedUrls) {
+            val doodId = doodRegex.find(embed)?.groupValues?.get(1)
+            if (doodId != null) {
+                attemptedEmbeds.add("https://playmogo.com/e/$doodId")
+            }
+            attemptedEmbeds.add(embed)
+        }
         // Streamhx (JavSubId/JavSubIndo): halaman download, URL MP4
         // disamarkan sebagai DL_URL = dec('<base64>') dengan XOR kunci K.
         for (embed in embedUrls.filter { it.contains("streamhx.win") }) {
@@ -400,7 +414,7 @@ open class GenericProvider(
                     (b.toInt() xor key[i % key.length].code).toChar()
                 }.joinToString("")
                 if (url.startsWith("http")) {
-                    callback(
+                    trackedCallback(
                         com.lagradost.cloudstream3.utils.newExtractorLink(
                             source = name,
                             name = name,
@@ -412,7 +426,6 @@ open class GenericProvider(
                                 com.lagradost.cloudstream3.utils.Qualities.Unknown.value
                         }
                     )
-                    found = true
                 }
             } catch (_: Throwable) {
             }
@@ -426,7 +439,7 @@ open class GenericProvider(
             for ((bit, quality) in listOf(1 to 360, 2 to 480, 4 to 720, 8 to 1080)) {
                 if (bitmask and bit == 0) continue
                 try {
-                    callback(
+                    trackedCallback(
                         com.lagradost.cloudstream3.utils.newExtractorLink(
                             source = name,
                             name = "$name ${quality}p",
@@ -437,7 +450,6 @@ open class GenericProvider(
                             this.quality = quality
                         }
                     )
-                    found = true
                 } catch (_: Throwable) {
                 }
             }
@@ -464,7 +476,7 @@ open class GenericProvider(
                 for (file in Regex(""""file"\s*:\s*"([^"]+)"""").findAll(response)) {
                     val url = file.groupValues[1].replace("\\/", "/")
                     attemptedEmbeds.add(url)
-                    if (loadExtractor(url, data, subtitleCallback, callback)) found = true
+                    loadExtractor(url, data, subtitleCallback, trackedCallback)
                 }
             } catch (_: Throwable) {
             }
@@ -575,7 +587,7 @@ open class GenericProvider(
                                             plainUrl.contains("streamvid") -> "Streamvid"
                                             else -> "Server"
                                         }
-                                        callback(
+                                        trackedCallback(
                                             com.lagradost.cloudstream3.utils
                                                 .newExtractorLink(
                                                     source = name,
@@ -599,15 +611,12 @@ open class GenericProvider(
                                                             .Qualities.Unknown.value
                                                 }
                                         )
-                                        found = true
                                     }
                                 }
                             }
                         } catch (_: Throwable) {
                         }
-                        if (loadExtractor(url, data, subtitleCallback, callback)) {
-                            found = true
-                        }
+                        loadExtractor(url, data, subtitleCallback, trackedCallback)
                     }
                 } catch (_: Throwable) {
                 }
@@ -707,9 +716,7 @@ open class GenericProvider(
                     val dataSrc = btn.attr("data-src")
                     if (kind == "embed" && dataSrc.startsWith("http")) {
                         attemptedEmbeds.add(dataSrc)
-                        if (loadExtractor(dataSrc, data, subtitleCallback, callback)) {
-                            found = true
-                        }
+                        loadExtractor(dataSrc, data, subtitleCallback, trackedCallback)
                         continue
                     }
                     // allowRedirects=false: cukup ambil header location,
@@ -742,9 +749,7 @@ open class GenericProvider(
                     ) continue
                     if (kind == "embed") {
                         attemptedEmbeds.add(finalUrl)
-                        if (loadExtractor(finalUrl, data, subtitleCallback, callback)) {
-                            found = true
-                        }
+                        loadExtractor(finalUrl, data, subtitleCallback, trackedCallback)
                     } else {
                         hlsTries++
                         val score = if (kind == "direct-mp4") 2
@@ -757,7 +762,7 @@ open class GenericProvider(
             }
             candidates.sortedByDescending { it.third }
                 .forEachIndexed { index, (url, kind, _) ->
-                    callback(
+                    trackedCallback(
                         com.lagradost.cloudstream3.utils.newExtractorLink(
                             source = name,
                             name = "Server ${index + 1}",
@@ -779,9 +784,8 @@ open class GenericProvider(
                                     .Qualities.Unknown.value
                         }
                     )
-                    found = true
                 }
-            if (found) return true
+            if (emittedCount > 0) return true
         }
         // JavHDPorn: data-mpu dienkripsi RC4 berkunci turunan video-id
         // (salt beda untuk ver=2 saat enkripsi), hasil dekripsi base64
@@ -794,7 +798,7 @@ open class GenericProvider(
             // POST /api/play/ dilewati: endpoint-nya pindah dan kena
             // Cloudflare POST challenge, jalur WebView di bawah yang
             // terbukti tembus dari logcat.
-            if (!found) {
+            if (emittedCount == 0) {
                 // POST /api/play/ kena Cloudflare Managed Challenge dan
                 // cfKiller tidak bisa menembusnya (challenge hanya di
                 // POST, WebView cfKiller membuka GET). Jalur WebView:
@@ -852,7 +856,7 @@ open class GenericProvider(
                         ) {
                             val reqRef =
                                 reqMap[candidate]?.header("Referer").orEmpty()
-                            callback(
+                            trackedCallback(
                                 com.lagradost.cloudstream3.utils.newExtractorLink(
                                     source = name,
                                     name = name,
@@ -873,12 +877,10 @@ open class GenericProvider(
                                             .Qualities.Unknown.value
                                 }
                             )
-                            found = true
-                        } else if (loadExtractor(
-                                candidate, data, subtitleCallback, callback
+                        } else {
+                            loadExtractor(
+                                candidate, data, subtitleCallback, trackedCallback
                             )
-                        ) {
-                            found = true
                         }
                     }
                 } catch (_: Throwable) {
@@ -978,7 +980,7 @@ open class GenericProvider(
                                 .find(mediaJson)?.groupValues?.get(1)
                                 ?.replace("\\/", "/")
                             if (!mediaUrl.isNullOrBlank()) {
-                                callback(
+                                trackedCallback(
                                     com.lagradost.cloudstream3.utils
                                         .newExtractorLink(
                                             source = name,
@@ -1003,11 +1005,10 @@ open class GenericProvider(
                                                     .Qualities.Unknown.value
                                         }
                                 )
-                                found = true
                             }
                         }
-                    } else if (loadExtractor(embed, data, subtitleCallback, callback)) {
-                        found = true
+                    } else {
+                        loadExtractor(embed, data, subtitleCallback, trackedCallback)
                     }
                 } catch (_: Throwable) {
                 }
@@ -1022,7 +1023,7 @@ open class GenericProvider(
                     .any { rawUrl.contains(it) }
             ) rawUrl.replace("/d/", "/e/") else rawUrl
             try {
-                if (loadExtractor(url, data, subtitleCallback, callback)) found = true
+                loadExtractor(url, data, subtitleCallback, trackedCallback)
             } catch (_: Throwable) {
             }
         }
@@ -1035,7 +1036,7 @@ open class GenericProvider(
         // u hanya bisa diambil dengan cookie lxp dari Set-Cookie POST;
         // tanpa cookie manifest 403 dan player buffering selamanya.
         // Segmen mensyaratkan Referer domain ini.
-        if (!found) {
+        if (emittedCount == 0) {
             for (el in doc.select("iframe[src]")) {
                 val embedUrl = resolveUrl(el.attr("src")) ?: continue
                 attemptedEmbeds.add(embedUrl)
@@ -1102,7 +1103,7 @@ open class GenericProvider(
                         ?.let { resolveUrl(it) }
                         ?.let { candidates.add(it) }
                     for (url in candidates.distinct()) {
-                        callback(
+                        trackedCallback(
                             com.lagradost.cloudstream3.utils.newExtractorLink(
                                 source = name,
                                 name = name,
@@ -1129,13 +1130,12 @@ open class GenericProvider(
                                         .Qualities.Unknown.value
                             }
                         )
-                        found = true
                     }
                 } catch (_: Throwable) {
                 }
             }
         }
-        if (!found) {
+        if (emittedCount == 0) {
             // Player sendiri di domain yang sama (mis. LtxJav /embed/...) dan
             // konfigurasi JWPlayer (file: "...") tidak tertangkap iframe biasa.
             val pages = mutableListOf(doc)
@@ -1152,13 +1152,13 @@ open class GenericProvider(
                     fileRegex.findAll(page.html()).map { it.groupValues[1] }
                 for (url in urls) {
                     try {
-                        if (loadExtractor(url, data, subtitleCallback, callback)) found = true
+                        loadExtractor(url, data, subtitleCallback, trackedCallback)
                     } catch (_: Throwable) {
                     }
                 }
             }
         }
-        if (!found) {
+        if (emittedCount == 0) {
             // Fallback terakhir: host embed mirror lama/baru yang
             // belum terdaftar extractornya dicoba pola generik.
             // Maksimal 4 URL, berhenti di keberhasilan pertama, jadi
@@ -1175,19 +1175,24 @@ open class GenericProvider(
             for (embed in attemptedEmbeds
                 .filter { it.startsWith("http") && !it.startsWith(mainUrl) }
                 .filter { url -> adHosts.none { url.contains(it) } }
+                // Domain Dood lama dilewati kalau mirror playmogo-nya
+                // sudah antre: mencobanya hanya membuang waktu
+                // timeout TLS, mirror-nya yang dicoba.
+                .filter { url ->
+                    val doodId = doodRegex.find(url)?.groupValues?.get(1)
+                    doodId == null ||
+                        "https://playmogo.com/e/$doodId" !in attemptedEmbeds
+                }
                 .sortedByDescending { embedPath.containsMatchIn(it) }
                 .take(4)
             ) {
-                if (runCatching {
-                        tryGenericEmbed(embed, data, callback)
-                    }.getOrDefault(false)
-                ) {
-                    found = true
-                    break
+                runCatching {
+                    tryGenericEmbed(embed, data, trackedCallback)
                 }
+                if (emittedCount > 0) break
             }
         }
-        if (!found) {
+        if (emittedCount == 0) {
             val hosts = attemptedEmbeds
                 .mapNotNull {
                     runCatching { java.net.URI(it).host }.getOrNull()
@@ -1199,7 +1204,7 @@ open class GenericProvider(
                     "embeds=${attemptedEmbeds.take(5)} hosts=${hosts.take(10)}"
             )
         }
-        return found
+        return emittedCount > 0
     }
 
     // Pola universal untuk host embed yang belum punya extractor:
@@ -1271,7 +1276,7 @@ open class GenericProvider(
                 if (passPath != null && origin.isNotBlank()) {
                     val base = app.get(
                         origin + passPath,
-                        referer = embedUrl,
+                        referer = finalUrl,
                         interceptor = cfKiller
                     ).text.trim()
                     if (base.startsWith("http")) {
@@ -1317,7 +1322,7 @@ open class GenericProvider(
                         .findAll(searchPool).map { it.groupValues[1] }
                 ).filter { isValidMediaUrl(it) }.distinct().take(5)
             for (u in urls) {
-                emit(u, "Generic", embedUrl)
+                emit(u, "Generic", finalUrl)
             }
         }
         return found
