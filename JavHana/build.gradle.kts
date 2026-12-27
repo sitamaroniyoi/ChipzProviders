@@ -1,4 +1,4 @@
-version = 6
+version = 7
 
 cloudstream {
     description = "JAV LTX uncensored leak dari javhana.com"

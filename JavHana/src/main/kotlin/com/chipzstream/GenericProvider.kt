@@ -566,7 +566,7 @@ open class GenericProvider(
                     // tombol berikutnya
                 }
             }
-            candidates.sortedByDescending { it.third }.take(2)
+            candidates.sortedByDescending { it.third }
                 .forEachIndexed { index, (url, kind, _) ->
                     callback(
                         com.lagradost.cloudstream3.utils.newExtractorLink(
