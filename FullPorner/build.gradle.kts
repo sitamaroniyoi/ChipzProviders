@@ -1,4 +1,4 @@
-version = 5
+version = 6
 
 cloudstream {
     description = "Video dewasa full length dari fullporner.com"
