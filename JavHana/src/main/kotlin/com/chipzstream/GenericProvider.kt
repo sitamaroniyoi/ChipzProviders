@@ -138,19 +138,20 @@ open class GenericProvider(
         // data-original/data-src bukan atribut URL standar, jadi absUrl()
         // mengembalikan kosong untuk path relatif (poster PornHD8K hilang).
         val poster = posterUrlOf(img)
+        // PENTING: di dalam lambda builder, `name` adalah judul
+        // video milik MovieSearchResponse, bukan nama provider.
+        // Semua pengecekan provider dihitung di luar lambda.
+        val isJavHana = this@GenericProvider.name == "JavHana"
+        val resolvedPoster = if (isJavHana) javHanaPoster(poster) else poster
+        val resolvedHeaders = when {
+            !isJavHana -> mapOf("Referer" to "$mainUrl/")
+            resolvedPoster?.contains("img.javhana.com") == true ->
+                mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
+            else -> emptyMap()
+        }
         return newMovieSearchResponse(title, href, TvType.NSFW) {
-            val resolvedPoster =
-                if (name == "JavHana") javHanaPoster(poster) else poster
             posterUrl = resolvedPoster
-            // Header poster JavHana hanya bila poster jatuh ke host
-            // asal yang digerbangi UA desktop bawaan pemuat gambar;
-            // jalur CDN/proxy tanpa header tambahan.
-            posterHeaders = when {
-                name != "JavHana" -> mapOf("Referer" to "$mainUrl/")
-                resolvedPoster?.contains("img.javhana.com") == true ->
-                    mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
-                else -> emptyMap()
-            }
+            posterHeaders = resolvedHeaders
         }
     }
 
@@ -236,19 +237,19 @@ open class GenericProvider(
                 ".entry-content p, .post-content p, article p, " +
                     ".description p, .video-description p, main p"
             ).map { it.text().trim() }.firstOrNull { it.length >= 40 }
+        // Sama seperti toSearchResponse: `name` di dalam lambda
+        // builder adalah judul video, jadi hitung di luar lambda.
+        val isJavHana = this@GenericProvider.name == "JavHana"
+        val resolvedPoster = if (isJavHana) javHanaPoster(poster) else poster
+        val resolvedHeaders = when {
+            !isJavHana -> mapOf("Referer" to "$mainUrl/")
+            resolvedPoster?.contains("img.javhana.com") == true ->
+                mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
+            else -> emptyMap()
+        }
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
-            val resolvedPoster =
-                if (name == "JavHana") javHanaPoster(poster) else poster
             posterUrl = resolvedPoster
-            // Header poster JavHana hanya bila poster jatuh ke host
-            // asal yang digerbangi UA desktop bawaan pemuat gambar;
-            // jalur CDN/proxy tanpa header tambahan.
-            posterHeaders = when {
-                name != "JavHana" -> mapOf("Referer" to "$mainUrl/")
-                resolvedPoster?.contains("img.javhana.com") == true ->
-                    mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
-                else -> emptyMap()
-            }
+            posterHeaders = resolvedHeaders
             this.plot = plot
         }
     }
