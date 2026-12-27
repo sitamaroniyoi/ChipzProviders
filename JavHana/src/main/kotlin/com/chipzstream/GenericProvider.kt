@@ -68,6 +68,16 @@ open class GenericProvider(
         return h.toString(36)
     }
 
+    // Poster JavHana digerbangi UA di host gambarnya dan header poster
+    // tidak selalu sampai ke pemuat gambar, jadi poster dilewatkan
+    // proxy gambar publik yang mengambilnya dari sisi server.
+    private fun javHanaPoster(url: String?): String? {
+        if (url == null) return null
+        val encoded = java.net.URLEncoder.encode(url, "UTF-8")
+        return "https://external-content.duckduckgo.com/iu/?u=" +
+            encoded + "&f=1&nofb=1"
+    }
+
     private suspend fun getDoc(url: String): Document =
         if (name == "JavHana") app.get(
             url, headers = androidUaHeaders, interceptor = cfKiller
@@ -116,9 +126,8 @@ open class GenericProvider(
         // mengembalikan kosong untuk path relatif (poster PornHD8K hilang).
         val poster = posterUrlOf(img)
         return newMovieSearchResponse(title, href, TvType.NSFW) {
-            posterUrl = if (name == "JavHana" && poster != null) {
-                poster + if (poster.contains("?")) "&cb=4" else "?cb=4"
-            } else poster
+            posterUrl = if (name == "JavHana") javHanaPoster(poster)
+            else poster
             posterHeaders = if (name == "JavHana") {
                 mapOf(
                     "Referer" to "$mainUrl/",
@@ -211,9 +220,8 @@ open class GenericProvider(
                     ".description p, .video-description p, main p"
             ).map { it.text().trim() }.firstOrNull { it.length >= 40 }
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
-            posterUrl = if (name == "JavHana" && poster != null) {
-                poster + if (poster.contains("?")) "&cb=4" else "?cb=4"
-            } else poster
+            posterUrl = if (name == "JavHana") javHanaPoster(poster)
+            else poster
             posterHeaders = if (name == "JavHana") {
                 mapOf(
                     "Referer" to "$mainUrl/",
@@ -437,9 +445,54 @@ open class GenericProvider(
                         else -> 1
                     }
                 }
-            var hlsCount = 0
+            // Validasi playlist + segmen pertama sebelum callback,
+            // supaya source yang tampil memang bisa diputar dan user
+            // tidak perlu retry manual menebak server yang hidup.
+            suspend fun validateHls(
+                playlistUrl: String,
+                headers: Map<String, String>
+            ): Boolean {
+                fun resolveAgainst(base: String, ref: String): String =
+                    when {
+                        ref.startsWith("http") -> ref
+                        ref.startsWith("//") -> "https:$ref"
+                        ref.startsWith("/") ->
+                            Regex("https?://[^/]+").find(base)!!.value + ref
+                        else -> base.substringBeforeLast("/") + "/" + ref
+                    }
+                var current = playlistUrl
+                repeat(2) {
+                    val text = app.get(
+                        current, headers = headers, referer = "$mainUrl/"
+                    ).text
+                    if (!text.trimStart().startsWith("#EXTM3U")) {
+                        return false
+                    }
+                    val first = text.lineSequence()
+                        .map { it.trim() }
+                        .firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+                        ?: return false
+                    val target = resolveAgainst(current, first)
+                    val isSegment = listOf(".ts", ".mp4", ".m4s", ".aac")
+                        .any { target.contains(it) }
+                    if (isSegment) {
+                        val seg = app.get(
+                            target,
+                            headers = headers +
+                                ("Range" to "bytes=0-1023"),
+                            referer = "$mainUrl/"
+                        )
+                        return seg.okhttpResponse.code in 200..299 &&
+                            seg.body.bytes().isNotEmpty()
+                    }
+                    current = target
+                }
+                return false
+            }
+            var validated = 0
+            var hlsTries = 0
             for (btn in buttons) {
-                if (hlsCount >= 3) break
+                if (validated >= 2 || hlsTries >= 6) break
                 val playId = btn.attr("data-id")
                 val kind = btn.attr("data-kind")
                 if (playId.isBlank()) continue
@@ -485,10 +538,19 @@ open class GenericProvider(
                             found = true
                         }
                     } else {
+                        hlsTries++
+                        val linkHeaders = mapOf(
+                            "User-Agent" to androidUaHeaders["User-Agent"]!!,
+                            "Cookie" to "pk=$pk"
+                        )
+                        if (kind != "direct-mp4" &&
+                            !validateHls(finalUrl, linkHeaders)
+                        ) continue
+                        validated++
                         callback(
                             com.lagradost.cloudstream3.utils.newExtractorLink(
                                 source = name,
-                                name = name,
+                                name = "Server $validated",
                                 url = finalUrl,
                                 if (kind == "direct-mp4") {
                                     com.lagradost.cloudstream3.utils
@@ -501,18 +563,13 @@ open class GenericProvider(
                                 this.referer = "$mainUrl/"
                                 // Cookie pk ikut: sebagian CDN playlist
                                 // ikut memeriksanya, tanpa itu 403.
-                                this.headers = mapOf(
-                                    "User-Agent" to
-                                        androidUaHeaders["User-Agent"]!!,
-                                    "Cookie" to "pk=$pk"
-                                )
+                                this.headers = linkHeaders
                                 this.quality =
                                     com.lagradost.cloudstream3.utils
                                         .Qualities.Unknown.value
                             }
                         )
                         found = true
-                        hlsCount++
                     }
                 } catch (e: Exception) {
                     // tombol berikutnya
