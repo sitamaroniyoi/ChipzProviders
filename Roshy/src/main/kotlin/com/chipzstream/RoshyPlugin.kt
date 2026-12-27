@@ -19,5 +19,6 @@ class RoshyPlugin : Plugin() {
         registerExtractorAPI(Kamehaus())
         registerExtractorAPI(Streamget())
         registerExtractorAPI(Streamvid())
+        registerExtractorAPI(Morencius())
     }
 }
