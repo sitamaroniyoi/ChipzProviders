@@ -67,7 +67,11 @@ open class GenericProvider(
             url.takeIf {
                 !it.contains("placeholder", ignoreCase = true) &&
                     !it.contains("blank.", ignoreCase = true) &&
-                    !it.contains("logo", ignoreCase = true)
+                    !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) &&
+                    !it.contains("histats", ignoreCase = true) &&
+                    !it.contains("statcounter", ignoreCase = true) &&
+                    !it.contains("loader", ignoreCase = true) &&
+                    !it.contains("spinner", ignoreCase = true)
             }
         }
     }
@@ -87,6 +91,7 @@ open class GenericProvider(
         val poster = posterUrlOf(img)
         return newMovieSearchResponse(title, href, TvType.NSFW) {
             posterUrl = poster
+            posterHeaders = mapOf("Referer" to "$mainUrl/")
         }
     }
 
@@ -134,30 +139,29 @@ open class GenericProvider(
 
     override suspend fun load(url: String): LoadResponse {
         val doc = getDoc(url)
-        val title = doc.selectFirst("h1")?.text()?.takeIf { it.isNotBlank() }
-            ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
-                ?.takeIf { it.isNotBlank() }
+        val title = doc.selectFirst("meta[property=og:title]")?.attr("content")
+            ?.takeIf { it.isNotBlank() }
+            ?: doc.select("h1").map { it.text().trim() }
+                .firstOrNull { it.isNotBlank() && !it.equals(name, ignoreCase = true) }
             ?: doc.title().substringBefore(" | ").takeIf { it.isNotBlank() }
             ?: name
         // Banyak situs tidak punya og:image: poster diambil dari
         // twitter:image, atribut poster video, gambar konten pertama,
         // atau dibangun dari id player (FullPorner).
         val poster = resolveUrl(doc.selectFirst("meta[property=og:image]")?.attr("content"))
-                ?.takeIf { !it.contains("logo", ignoreCase = true) }
+                ?.takeIf { !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) }
             ?: resolveUrl(doc.selectFirst("meta[name=twitter:image]")?.attr("content"))
-                ?.takeIf { !it.contains("logo", ignoreCase = true) }
+                ?.takeIf { !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) }
             ?: resolveUrl(doc.selectFirst("video[poster]")?.attr("poster"))
-            ?: posterUrlOf(
-                doc.selectFirst(
-                    "article img, .entry-content img, .post-content img, " +
-                        ".video-player img, .player img, main img"
-                )
-            )
             ?: Regex("""/player/([A-Za-z0-9]+)/\d+""").find(doc.html())
                 ?.let {
                     "https://xiaoshenke.net/vid/" +
                         it.groupValues[1].reversed() + "/720/i"
                 }
+            ?: doc.select(
+                "article img, .entry-content img, .post-content img, " +
+                    ".video-player img, .player img, main img, img"
+            ).firstNotNullOfOrNull { posterUrlOf(it) }
         // Plot: og:description sering kosong; lanjut ke meta description
         // lalu paragraf konten pertama yang cukup panjang.
         val plot = doc.selectFirst("meta[property=og:description]")?.attr("content")
@@ -170,6 +174,7 @@ open class GenericProvider(
             ).map { it.text().trim() }.firstOrNull { it.length >= 40 }
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
             posterUrl = poster
+            posterHeaders = mapOf("Referer" to "$mainUrl/")
             this.plot = plot
         }
     }
@@ -374,6 +379,90 @@ open class GenericProvider(
             try {
                 if (loadExtractor(url, data, subtitleCallback, callback)) found = true
             } catch (_: Throwable) {
+            }
+        }
+
+        // LtxJav: halaman embed tidak memuat URL media. Sumber diambil
+        // POST /p/t/<kode> {n, z:1}; respons biner IV(12) + AES-256-GCM
+        // (kunci SHA-256(n|s)) berisi gzip JSON {m: teks playlist,
+        // u: URL playlist cadangan}. Ada juga jalur JSON {"u": ...}.
+        if (!found) {
+            for (el in doc.select("iframe[src]")) {
+                val embedUrl = resolveUrl(el.attr("src")) ?: continue
+                if (!embedUrl.startsWith(mainUrl)) continue
+                try {
+                    var embedHtml = app.get(
+                        embedUrl, referer = data, interceptor = cfKiller
+                    ).text
+                    if (!embedHtml.contains("const play")) {
+                        // Kadang yang kembali shell bot-filter; coba sekali lagi.
+                        embedHtml = app.get(
+                            embedUrl, referer = data, interceptor = cfKiller
+                        ).text
+                    }
+                    val playJson = Regex("""const play = (\{.*?\});""")
+                        .find(embedHtml)?.groupValues?.get(1) ?: continue
+                    val code = Regex(""""s"\s*:\s*"([^"]+)"""")
+                        .find(playJson)?.groupValues?.get(1) ?: continue
+                    val token = Regex(""""n"\s*:\s*"([^"]+)"""")
+                        .find(playJson)?.groupValues?.get(1) ?: continue
+                    val resp = app.post(
+                        "$mainUrl/p/t/$code",
+                        headers = mapOf("Origin" to mainUrl),
+                        referer = embedUrl,
+                        json = mapOf("n" to token, "z" to 1),
+                        interceptor = cfKiller
+                    )
+                    val bytes = resp.body.bytes()
+                    val jsonText = if (bytes.firstOrNull() == '{'.code.toByte()) {
+                        String(bytes)
+                    } else {
+                        val key = java.security.MessageDigest
+                            .getInstance("SHA-256")
+                            .digest("$token|$code".toByteArray())
+                        val cipher = javax.crypto.Cipher
+                            .getInstance("AES/GCM/NoPadding")
+                        cipher.init(
+                            javax.crypto.Cipher.DECRYPT_MODE,
+                            javax.crypto.spec.SecretKeySpec(key, "AES"),
+                            javax.crypto.spec.GCMParameterSpec(
+                                128, bytes.copyOfRange(0, 12)
+                            )
+                        )
+                        val gz = cipher.doFinal(
+                            bytes.copyOfRange(12, bytes.size)
+                        )
+                        java.util.zip.GZIPInputStream(gz.inputStream())
+                            .readBytes().decodeToString()
+                    }
+                    val candidates = mutableListOf<String>()
+                    Regex(""""u"\s*:\s*"([^"]+)"""").find(jsonText)
+                        ?.groupValues?.get(1)
+                        ?.replace("\\/", "/")
+                        ?.let { candidates.add(it) }
+                    Regex("""https?://[^\s"'\\]+\.m3u8[^\s"'\\]*""")
+                        .findAll(jsonText.replace("\\/", "/"))
+                        .forEach { candidates.add(it.value) }
+                    for (url in candidates.distinct()) {
+                        callback(
+                            com.lagradost.cloudstream3.utils.newExtractorLink(
+                                source = name,
+                                name = name,
+                                url = url,
+                                com.lagradost.cloudstream3.utils
+                                    .ExtractorLinkType.M3U8
+                            ) {
+                                this.referer = embedUrl
+                                this.headers = mapOf("Origin" to mainUrl)
+                                this.quality =
+                                    com.lagradost.cloudstream3.utils
+                                        .Qualities.Unknown.value
+                            }
+                        )
+                        found = true
+                    }
+                } catch (_: Throwable) {
+                }
             }
         }
         if (!found) {
