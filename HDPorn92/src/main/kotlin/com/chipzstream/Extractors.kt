@@ -128,3 +128,17 @@ class FilemoonSx : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
 class StreamtapeTo : com.lagradost.cloudstream3.extractors.StreamTape() {
     override var mainUrl = "https://streamtape.to"
 }
+
+// Host dood era lama di HDPorn92 (uploadan 2021-2022): d0000d 4 nol,
+// dood.pm, dood.sh. Pola sama dengan D000d/Dooood/DoodWf.
+class D0000d : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
+    override var mainUrl = "https://d0000d.com"
+}
+
+class DoodPm : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
+    override var mainUrl = "https://dood.pm"
+}
+
+class DoodSh : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
+    override var mainUrl = "https://dood.sh"
+}
