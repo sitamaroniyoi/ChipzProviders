@@ -3,6 +3,6 @@
   "description": "Provider resmi ChipzStream",
   "manifestVersion": 1,
   "pluginLists": [
-    "https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/builds/plugins.json"
+    "https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/builds/plugins.json?v=2"
   ]
 }
