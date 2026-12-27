@@ -39,7 +39,7 @@ class SupJavProvider : MainAPI() {
     )
 
     private suspend fun getDoc(url: String): Document =
-        app.get(url).document
+        app.get(url, interceptor = cfKiller).document
 
     private fun Element.toSearchResponse(): SearchResponse? {
         val link = selectFirst("a[href]") ?: return null
