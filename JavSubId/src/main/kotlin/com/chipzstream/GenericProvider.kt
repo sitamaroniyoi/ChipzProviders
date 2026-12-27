@@ -145,7 +145,8 @@ open class GenericProvider(
                     ?: continue
                 val encoded = Regex("""DL_URL\s*=\s*dec\('([^']+)'\)""")
                     .find(page)?.groupValues?.get(1) ?: continue
-                val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                val padded = encoded + "=".repeat((4 - encoded.length % 4) % 4)
+                val bytes = android.util.Base64.decode(padded, android.util.Base64.DEFAULT)
                 val url = bytes.mapIndexed { i, b ->
                     (b.toInt() xor key[i % key.length].code).toChar()
                 }.joinToString("")
@@ -225,8 +226,10 @@ open class GenericProvider(
             val key = "KmzWa8awaallakclnu"
             for (match in Regex("\"([A-Za-z0-9+/=]+)\"").findAll(encoded)) {
                 try {
+                    val reversed = match.groupValues[1].reversed()
+                    val padded = reversed + "=".repeat((4 - reversed.length % 4) % 4)
                     val bytes = android.util.Base64.decode(
-                        match.groupValues[1].reversed(), android.util.Base64.DEFAULT
+                        padded, android.util.Base64.DEFAULT
                     )
                     val url = bytes.mapIndexed { i, b ->
                         (b.toInt() xor key[i % key.length].code).toChar()
