@@ -31,6 +31,9 @@ jadi tidak perlu ditambahkan manual lagi.
 | Sukawibu | https://sukawibu.com | JAV uncensored subtitle Indonesia |
 | SupJav | https://supjav.com | JAV censored/uncensored, subtitle Inggris & Mandarin |
 | MissAV | https://missav.ws | JAV censored/uncensored, FC2, Madou |
+| JavHana | https://javhana.com | JAV LTX decensored, uncensored leak |
+| JavMost | https://www.javmost.ws | JAV censored/uncensored |
+| JavHDPorn | https://www.javhdporn.net | JAV uncensored/decensored, FC2 |
 
 ## Catatan
 
