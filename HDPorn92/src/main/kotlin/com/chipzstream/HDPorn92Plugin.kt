@@ -24,5 +24,12 @@ class HDPorn92Plugin : Plugin() {
         registerExtractorAPI(Dingtezuni())
         registerExtractorAPI(D000d())
         registerExtractorAPI(StreamtapeXyz())
+        registerExtractorAPI(Dooood())
+        registerExtractorAPI(DoodWf())
+        registerExtractorAPI(Bingezove())
+        registerExtractorAPI(Ryderjet())
+        registerExtractorAPI(Vidhidepre())
+        registerExtractorAPI(FilemoonSx())
+        registerExtractorAPI(StreamtapeTo())
     }
 }

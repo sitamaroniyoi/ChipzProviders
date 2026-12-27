@@ -96,3 +96,35 @@ class D000d : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
 class StreamtapeXyz : com.lagradost.cloudstream3.extractors.StreamTape() {
     override var mainUrl = "https://streamtape.xyz"
 }
+
+class Dooood : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
+    override var mainUrl = "https://dooood.com"
+}
+
+class DoodWf : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
+    override var mainUrl = "https://dood.wf"
+}
+
+class Bingezove : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://bingezove.com"
+    override val requiresReferer = false
+}
+
+class Ryderjet : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://ryderjet.com"
+    override val requiresReferer = false
+}
+
+class Vidhidepre : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://vidhidepre.com"
+    override val requiresReferer = false
+}
+
+class FilemoonSx : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://filemoon.sx"
+    override val requiresReferer = false
+}
+
+class StreamtapeTo : com.lagradost.cloudstream3.extractors.StreamTape() {
+    override var mainUrl = "https://streamtape.to"
+}
