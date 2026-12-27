@@ -116,7 +116,9 @@ open class GenericProvider(
         // mengembalikan kosong untuk path relatif (poster PornHD8K hilang).
         val poster = posterUrlOf(img)
         return newMovieSearchResponse(title, href, TvType.NSFW) {
-            posterUrl = poster
+            posterUrl = if (name == "JavHana" && poster != null) {
+                poster + if (poster.contains("?")) "&cb=4" else "?cb=4"
+            } else poster
             posterHeaders = if (name == "JavHana") {
                 mapOf(
                     "Referer" to "$mainUrl/",
@@ -209,7 +211,9 @@ open class GenericProvider(
                     ".description p, .video-description p, main p"
             ).map { it.text().trim() }.firstOrNull { it.length >= 40 }
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
-            posterUrl = poster
+            posterUrl = if (name == "JavHana" && poster != null) {
+                poster + if (poster.contains("?")) "&cb=4" else "?cb=4"
+            } else poster
             posterHeaders = if (name == "JavHana") {
                 mapOf(
                     "Referer" to "$mainUrl/",
@@ -419,13 +423,27 @@ open class GenericProvider(
         // /play/<id> butuh cookie pk; hls/direct-mp4 redirect ke media,
         // embed redirect ke host embed. ?json hanya untuk relay dan
         // isinya terenkripsi, tidak dipakai.
+        // Tombol relay didahulukan (paling sehat), embed terakhir dan
+        // hanya kalau belum ada link hls. Callback hls dibatasi 3 supaya
+        // tidak menghabiskan jatah /play/ (429 kalau ditembak semua).
         if (name == "JavHana") {
-            val playHeaders = androidUaHeaders +
-                ("Cookie" to "pk=${javHanaPk()}")
-            for (btn in doc.select(".servers button[data-id]")) {
+            val pk = javHanaPk()
+            val playHeaders = androidUaHeaders + ("Cookie" to "pk=$pk")
+            val buttons = doc.select(".servers button[data-id]")
+                .sortedBy { btn ->
+                    when {
+                        btn.hasAttr("data-relay") -> 0
+                        btn.attr("data-kind") == "embed" -> 2
+                        else -> 1
+                    }
+                }
+            var hlsCount = 0
+            for (btn in buttons) {
+                if (hlsCount >= 3) break
                 val playId = btn.attr("data-id")
                 val kind = btn.attr("data-kind")
                 if (playId.isBlank()) continue
+                if (kind == "embed" && found) continue
                 try {
                     val dataSrc = btn.attr("data-src")
                     if (kind == "embed" && dataSrc.startsWith("http")) {
@@ -434,13 +452,33 @@ open class GenericProvider(
                         }
                         continue
                     }
+                    // allowRedirects=false: cukup ambil header location,
+                    // body playlist/mp4 tidak ikut diunduh. cfKiller
+                    // dipasang seperti getDoc, untuk IP perangkat yang
+                    // di-challenge; kalau jalur cookie-nya mengikuti
+                    // redirect sendiri, resp.url jadi cadangannya.
                     val resp = app.get(
                         "$mainUrl/play/$playId",
-                        headers = playHeaders, referer = data
+                        headers = playHeaders, referer = data,
+                        interceptor = cfKiller, allowRedirects = false
                     )
-                    val finalUrl = resp.url
-                    if (!finalUrl.startsWith("http") ||
-                        finalUrl.contains("/play/")
+                    var finalUrl = resp.headers["location"] ?: resp.url
+                    finalUrl = when {
+                        finalUrl.startsWith(":///") ->
+                            mainUrl + finalUrl.removePrefix("://")
+                        finalUrl.startsWith("/") -> mainUrl + finalUrl
+                        else -> finalUrl
+                    }
+                    if (!finalUrl.startsWith("http")) continue
+                    // Penjaga berbasis host, BUKAN substring: playlist
+                    // relay sehat berbentuk .../play/<kode>/master.txt
+                    // dan dulu selalu terbuang oleh cek contains("/play/").
+                    // Yang mati hanya /play/ dan /hls/ di domain sendiri.
+                    val host = Regex("https?://([^/]+)").find(finalUrl)
+                        ?.groupValues?.get(1).orEmpty()
+                    val path = finalUrl.substringAfter(host, "")
+                    if (host.endsWith("javhana.com") &&
+                        (path.startsWith("/play/") || path.startsWith("/hls/"))
                     ) continue
                     if (kind == "embed") {
                         if (loadExtractor(finalUrl, data, subtitleCallback, callback)) {
@@ -461,9 +499,12 @@ open class GenericProvider(
                                 }
                             ) {
                                 this.referer = "$mainUrl/"
+                                // Cookie pk ikut: sebagian CDN playlist
+                                // ikut memeriksanya, tanpa itu 403.
                                 this.headers = mapOf(
                                     "User-Agent" to
-                                        androidUaHeaders["User-Agent"]!!
+                                        androidUaHeaders["User-Agent"]!!,
+                                    "Cookie" to "pk=$pk"
                                 )
                                 this.quality =
                                     com.lagradost.cloudstream3.utils
@@ -471,6 +512,7 @@ open class GenericProvider(
                             }
                         )
                         found = true
+                        hlsCount++
                     }
                 } catch (e: Exception) {
                     // tombol berikutnya
