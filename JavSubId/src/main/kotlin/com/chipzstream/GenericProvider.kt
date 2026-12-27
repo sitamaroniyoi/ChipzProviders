@@ -133,6 +133,9 @@ open class GenericProvider(
             } catch (_: Throwable) {
             }
         }
+        val embedRegex = Regex("""https?://[A-Za-z0-9.-]+/(?:e|embed|v|d)/[A-Za-z0-9_-]+""")
+        val embedUrls = embedRegex.findAll(doc.html().replace("\\/", "/"))
+            .map { it.value }.distinct().filter { !it.startsWith(mainUrl) }
         // Streamhx (JavSubId/JavSubIndo): halaman download, URL MP4
         // disamarkan sebagai DL_URL = dec('<base64>') dengan XOR kunci K.
         for (embed in embedUrls.filter { it.contains("streamhx.win") }) {
@@ -237,9 +240,6 @@ open class GenericProvider(
         }
         // Server yang disembunyikan di JSON script (Roshy: kamehaus.net/e/...)
         // atau ditaruh sebagai tautan biasa (JavHey, JavSubIndo).
-        val embedRegex = Regex("""https?://[A-Za-z0-9.-]+/(?:e|embed|v|d)/[A-Za-z0-9_-]+""")
-        val embedUrls = embedRegex.findAll(doc.html().replace("\\/", "/"))
-            .map { it.value }.distinct().filter { !it.startsWith(mainUrl) }
         for (url in embedUrls) {
             try {
                 if (loadExtractor(url, data, subtitleCallback, callback)) found = true
