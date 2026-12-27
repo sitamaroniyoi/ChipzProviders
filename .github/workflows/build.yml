@@ -80,6 +80,20 @@ jobs:
       - name: Publish to builds branch
         run: |
           mkdir -p /tmp/builds
+          # Cache-buster per versi di URL .cs3: tanpa ini CDN raw
+          # bisa menyajikan .cs3 lama sementara plugins.json sudah
+          # baru, dan aplikasi menolaknya karena digest mismatch.
+          python3 - <<'PYEOF'
+          import json
+          with open('build/plugins.json') as f:
+              plugins = json.load(f)
+          for plugin in plugins:
+              url = plugin.get('url', '')
+              if url.endswith('.cs3'):
+                  plugin['url'] = url + '?v=' + str(plugin.get('version', 0))
+          with open('build/plugins.json', 'w') as f:
+              json.dump(plugins, f)
+          PYEOF
           cp build/plugins.json /tmp/builds/
           find . -name '*.cs3' -path '*/build/*' -exec cp {} /tmp/builds/ \;
           echo "Menerbitkan $(ls /tmp/builds | wc -l) file build."
