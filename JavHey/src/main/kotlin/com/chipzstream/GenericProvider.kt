@@ -118,11 +118,25 @@ open class GenericProvider(
             }
         }
         if (!found) {
+            // Player sendiri di domain yang sama (mis. LtxJav /embed/...) dan
+            // konfigurasi JWPlayer (file: "...") tidak tertangkap iframe biasa.
+            val pages = mutableListOf(doc)
+            for (el in doc.select("iframe[src]")) {
+                val src = el.absUrl("src").ifEmpty { el.attr("src") }
+                if (src.startsWith(mainUrl)) {
+                    try { pages.add(getDoc(src)) } catch (_: Throwable) {}
+                }
+            }
             val regex = Regex("""https?://[^\s"'\\]+\.(?:m3u8|mp4)[^\s"'\\]*""")
-            for (match in regex.findAll(doc.html())) {
-                try {
-                    if (loadExtractor(match.value, data, subtitleCallback, callback)) found = true
-                } catch (_: Throwable) {
+            val fileRegex = Regex("""file\s*:\s*["'](https?://[^"']+)["']""")
+            for (page in pages) {
+                val urls = regex.findAll(page.html()).map { it.value } +
+                    fileRegex.findAll(page.html()).map { it.groupValues[1] }
+                for (url in urls) {
+                    try {
+                        if (loadExtractor(url, data, subtitleCallback, callback)) found = true
+                    } catch (_: Throwable) {
+                    }
                 }
             }
         }
