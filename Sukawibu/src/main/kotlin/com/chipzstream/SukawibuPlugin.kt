@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class SukawibuPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("Sukawibu", "https://sukawibu.com", "id"))
+        registerMainAPI(GenericProvider("Sukawibu", "https://sukawibu.com", "id", listOf("/category/jav-sub-indo/" to "JAV Sub Indo", "/category/bokep-indo/" to "Bokep Indo")))
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())
@@ -17,5 +17,7 @@ class SukawibuPlugin : Plugin() {
         registerExtractorAPI(My3cloud())
         registerExtractorAPI(Streamhx())
         registerExtractorAPI(Kamehaus())
+        registerExtractorAPI(Streamget())
+        registerExtractorAPI(Streamvid())
     }
 }

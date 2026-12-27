@@ -205,3 +205,13 @@ class Kamehaus : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
     override var mainUrl = "https://kamehaus.net"
     override val requiresReferer = false
 }
+
+class Streamget : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://streamget.win"
+    override val requiresReferer = false
+}
+
+class Streamvid : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var mainUrl = "https://streamvid.dev"
+    override val requiresReferer = false
+}

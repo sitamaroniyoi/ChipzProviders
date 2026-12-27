@@ -17,5 +17,7 @@ class RoshyPlugin : Plugin() {
         registerExtractorAPI(My3cloud())
         registerExtractorAPI(Streamhx())
         registerExtractorAPI(Kamehaus())
+        registerExtractorAPI(Streamget())
+        registerExtractorAPI(Streamvid())
     }
 }

@@ -22,7 +22,8 @@ import org.jsoup.nodes.Element
 open class GenericProvider(
     override var name: String,
     override var mainUrl: String,
-    override var lang: String = "en"
+    override var lang: String = "en",
+    private val categories: List<Pair<String, String>> = emptyList()
 ) : MainAPI() {
     override val supportedTypes = setOf(TvType.NSFW)
     override val hasMainPage = true
@@ -30,7 +31,19 @@ open class GenericProvider(
 
     override val mainPage = mainPageOf(
         mainUrl to "Terbaru",
+        *categories.map { (path, label) -> (mainUrl + path) to label }.toTypedArray()
     )
+
+    private fun resolveUrl(url: String?): String? {
+        val u = url?.trim().orEmpty()
+        if (u.isEmpty() || u.startsWith("data:")) return null
+        return when {
+            u.startsWith("http://") || u.startsWith("https://") -> u
+            u.startsWith("//") -> "https:$u"
+            u.startsWith("/") -> mainUrl + u
+            else -> "$mainUrl/$u"
+        }
+    }
 
     private suspend fun getDoc(url: String): Document =
         app.get(url, interceptor = cfKiller).document
@@ -45,10 +58,13 @@ open class GenericProvider(
             ?: link.attr("title").takeIf { it.isNotBlank() }
             ?: selectFirst("h2, h3, .title")?.text()?.takeIf { it.isNotBlank() }
             ?: return null
+        // data-original/data-src bukan atribut URL standar, jadi absUrl()
+        // mengembalikan kosong untuk path relatif (poster PornHD8K hilang).
         val poster = img?.let {
-            it.absUrl("data-original").ifEmpty { it.absUrl("data-src") }
-                .ifEmpty { it.absUrl("src") }
-        }?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
+            resolveUrl(it.attr("data-original"))
+                ?: resolveUrl(it.attr("data-src"))
+                ?: resolveUrl(it.attr("src"))
+        }
         return newMovieSearchResponse(title, href, TvType.NSFW) {
             posterUrl = poster
         }
@@ -115,6 +131,52 @@ open class GenericProvider(
             try {
                 if (loadExtractor(src, data, subtitleCallback, callback)) found = true
             } catch (_: Throwable) {
+            }
+        }
+        // PornHD8K: tombol server memanggil /ajax/get_sources/<id>/<md5>
+        // dengan md5(id + 6 karakter acak + garam tetap), jawabannya
+        // playlist JWPlayer berisi tautan file.
+        for (match in Regex("""loadEpisode\(\d+,\s*"([^"]+)"\)""")
+            .findAll(doc.html()).distinctBy { it.groupValues[1] }) {
+            try {
+                val episodeId = match.groupValues[1]
+                val random = (1..6).map { "abcdefghijklmnopqrstuvwxyz0123456789".random() }
+                    .joinToString("")
+                val hash = java.security.MessageDigest.getInstance("MD5")
+                    .digest((episodeId + random + "98126avrbi6m49vd7shxkn985")
+                        .toByteArray())
+                    .joinToString("") { "%02x".format(it) }
+                val response = app.get(
+                    "$mainUrl/ajax/get_sources/$episodeId/$hash" +
+                        "?count=1&mobile=false&t=${System.currentTimeMillis() / 1000}",
+                    referer = data,
+                    headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+                ).text
+                for (file in Regex(""""file"\s*:\s*"([^"]+)"""").findAll(response)) {
+                    val url = file.groupValues[1].replace("\\/", "/")
+                    if (loadExtractor(url, data, subtitleCallback, callback)) found = true
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        // SubindoJav mengacak alamat server di data-server-urls:
+        // string dibalik, base64, lalu XOR kunci tetap dari script playernya.
+        val encoded = doc.selectFirst("[data-server-urls]")?.attr("data-server-urls")
+        if (!encoded.isNullOrBlank()) {
+            val key = "KmzWa8awaallakclnu"
+            for (match in Regex("\"([A-Za-z0-9+/=]+)\"").findAll(encoded)) {
+                try {
+                    val bytes = android.util.Base64.decode(
+                        match.groupValues[1].reversed(), android.util.Base64.DEFAULT
+                    )
+                    val url = bytes.mapIndexed { i, b ->
+                        (b.toInt() xor key[i % key.length].code).toChar()
+                    }.joinToString("")
+                    if (url.startsWith("http") &&
+                        loadExtractor(url, data, subtitleCallback, callback)
+                    ) found = true
+                } catch (_: Throwable) {
+                }
             }
         }
         // Server yang disembunyikan di JSON script (Roshy: kamehaus.net/e/...)

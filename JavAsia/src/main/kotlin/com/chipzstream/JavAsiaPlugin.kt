@@ -7,7 +7,7 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class JavAsiaPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("JavAsia", "https://javasia.cc", "id"))
+        registerMainAPI(JavAsiaProvider())
         registerExtractorAPI(EmTurbovid())
         registerExtractorAPI(com.lagradost.cloudstream3.extractors.StreamTape())
         registerExtractorAPI(WatchAdsOnTape())
@@ -17,5 +17,7 @@ class JavAsiaPlugin : Plugin() {
         registerExtractorAPI(My3cloud())
         registerExtractorAPI(Streamhx())
         registerExtractorAPI(Kamehaus())
+        registerExtractorAPI(Streamget())
+        registerExtractorAPI(Streamvid())
     }
 }
