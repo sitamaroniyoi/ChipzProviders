@@ -1,6 +1,6 @@
 {
   "name": "ChipzProviders",
-  "description": "Provider resmi ChipzStream: JAV & NSFW, termasuk subtitle Indonesia",
+  "description": "Ekstensi media resmi untuk ChipzStream",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/builds/plugins.json?v=5"
