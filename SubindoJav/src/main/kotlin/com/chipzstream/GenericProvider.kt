@@ -234,9 +234,92 @@ open class GenericProvider(
                     val url = bytes.mapIndexed { i, b ->
                         (b.toInt() xor key[i % key.length].code).toChar()
                     }.joinToString("")
-                    if (url.startsWith("http") &&
-                        loadExtractor(url, data, subtitleCallback, callback)
-                    ) found = true
+                    if (url.startsWith("http")) {
+                        // Server streamget/streamvid: file HLS dienkripsi
+                        // CryptoJS AES, passphrase = potongan tengah pox,
+                        // dp = base64 JSON {ct, iv, s}.
+                        try {
+                            val page = app.get(url, referer = data).text
+                            val pox = Regex("""let pox = '([^']+)'""")
+                                .find(page)?.groupValues?.get(1)
+                            val dp = Regex("""let dp = '([^']+)'""")
+                                .find(page)?.groupValues?.get(1)
+                            if (pox != null && dp != null) {
+                                val passphrase = pox.split("+")
+                                    .getOrNull(1)?.drop(1).orEmpty()
+                                val json = String(
+                                    android.util.Base64.decode(
+                                        dp, android.util.Base64.DEFAULT
+                                    )
+                                )
+                                fun field(key: String) = Regex(
+                                    """"$key"\s*:\s*"([^"]+)""""
+                                ).find(json)?.groupValues?.get(1)
+                                    ?.replace("\\/", "/")
+                                val ct = field("ct")
+                                val ivHex = field("iv")
+                                val saltHex = field("s")
+                                if (ct != null && ivHex != null && saltHex != null) {
+                                    fun hexBytes(hex: String) =
+                                        hex.chunked(2).map {
+                                            it.toInt(16).toByte()
+                                        }.toByteArray()
+                                    // EVP_BytesToKey (MD5) ala CryptoJS
+                                    val salt = hexBytes(saltHex)
+                                    var derived = ByteArray(0)
+                                    var prev = ByteArray(0)
+                                    while (derived.size < 48) {
+                                        prev = java.security.MessageDigest
+                                            .getInstance("MD5")
+                                            .digest(
+                                                prev + passphrase.toByteArray() + salt
+                                            )
+                                        derived += prev
+                                    }
+                                    val cipher = javax.crypto.Cipher
+                                        .getInstance("AES/CBC/PKCS5Padding")
+                                    cipher.init(
+                                        javax.crypto.Cipher.DECRYPT_MODE,
+                                        javax.crypto.spec.SecretKeySpec(
+                                            derived.copyOfRange(0, 32), "AES"
+                                        ),
+                                        javax.crypto.spec.IvParameterSpec(
+                                            hexBytes(ivHex)
+                                        )
+                                    )
+                                    val plain = String(
+                                        cipher.doFinal(
+                                            android.util.Base64.decode(
+                                                ct, android.util.Base64.DEFAULT
+                                            )
+                                        )
+                                    )
+                                    if (plain.startsWith("http")) {
+                                        callback(
+                                            com.lagradost.cloudstream3.utils
+                                                .newExtractorLink(
+                                                    source = name,
+                                                    name = name,
+                                                    url = plain,
+                                                    com.lagradost.cloudstream3.utils
+                                                        .ExtractorLinkType.M3U8
+                                                ) {
+                                                    this.referer = url
+                                                    this.quality =
+                                                        com.lagradost.cloudstream3.utils
+                                                            .Qualities.Unknown.value
+                                                }
+                                        )
+                                        found = true
+                                    }
+                                }
+                            }
+                        } catch (_: Throwable) {
+                        }
+                        if (loadExtractor(url, data, subtitleCallback, callback)) {
+                            found = true
+                        }
+                    }
                 } catch (_: Throwable) {
                 }
             }
