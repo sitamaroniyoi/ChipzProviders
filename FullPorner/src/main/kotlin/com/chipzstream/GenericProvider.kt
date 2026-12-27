@@ -23,14 +23,15 @@ open class GenericProvider(
     override var name: String,
     override var mainUrl: String,
     override var lang: String = "en",
-    private val categories: List<Pair<String, String>> = emptyList()
+    private val categories: List<Pair<String, String>> = emptyList(),
+    private val homePath: String = ""
 ) : MainAPI() {
     override val supportedTypes = setOf(TvType.NSFW)
     override val hasMainPage = true
     private val cfKiller = CloudflareKiller()
 
     override val mainPage = mainPageOf(
-        mainUrl to "Terbaru",
+        (mainUrl + homePath) to "Terbaru",
         *categories.map { (path, label) -> (mainUrl + path) to label }.toTypedArray()
     )
 
@@ -48,6 +49,29 @@ open class GenericProvider(
     private suspend fun getDoc(url: String): Document =
         app.get(url, interceptor = cfKiller).document
 
+    // Poster dari <img>: alamat asli sering di data-src/data-original/
+    // srcset, sedangkan src hanya placeholder lazy-load.
+    private fun posterUrlOf(img: Element?): String? {
+        if (img == null) return null
+        val candidates = listOf(
+            img.attr("data-front-lazy-src"),
+            img.attr("data-src"),
+            img.attr("data-original"),
+            img.attr("data-lazy-src"),
+            img.attr("srcset").substringBefore(" ").trim(),
+            img.attr("data-srcset").substringBefore(" ").trim(),
+            img.attr("src")
+        )
+        return candidates.firstNotNullOfOrNull { raw ->
+            val url = resolveUrl(raw) ?: return@firstNotNullOfOrNull null
+            url.takeIf {
+                !it.contains("placeholder", ignoreCase = true) &&
+                    !it.contains("blank.", ignoreCase = true) &&
+                    !it.contains("logo", ignoreCase = true)
+            }
+        }
+    }
+
     private fun Element.toSearchResponse(): SearchResponse? {
         val link = if (tagName() == "a") this else selectFirst("a[href]") ?: return null
         val href = link.absUrl("href").ifEmpty { link.attr("href") }
@@ -60,11 +84,7 @@ open class GenericProvider(
             ?: return null
         // data-original/data-src bukan atribut URL standar, jadi absUrl()
         // mengembalikan kosong untuk path relatif (poster PornHD8K hilang).
-        val poster = img?.let {
-            resolveUrl(it.attr("data-original"))
-                ?: resolveUrl(it.attr("data-src"))
-                ?: resolveUrl(it.attr("src"))
-        }
+        val poster = posterUrlOf(img)
         return newMovieSearchResponse(title, href, TvType.NSFW) {
             posterUrl = poster
         }
@@ -73,17 +93,25 @@ open class GenericProvider(
     private fun Document.toSearchResponses(): List<SearchResponse> {
         val items = select(
             "div.post, article.post, article, div.item, div.video-item, " +
-                "div.thumb, div.card, div.video-card, li.post, div.movie-item, div.entry"
+                "div.thumb, div.card, div.video-card, a.vid-card, li.post, div.movie-item, div.entry"
         )
         val results = items.mapNotNull { it.toSearchResponse() }
         if (results.size >= 3) return results.distinctBy { it.url }
         return select("a[href] img").mapNotNull { img ->
-            img.parent()?.toSearchResponse()
+            var node: Element? = img
+            while (node != null && node.tagName() != "a") node = node.parent()
+            (node ?: img.parent())?.toSearchResponse()
         }.distinctBy { it.url }
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val url = if (page <= 1) request.data else "${request.data}/page/$page"
+        val url = when {
+            page <= 1 -> request.data
+            name == "LtxJav" -> "$mainUrl/videos?page=$page"
+            name == "JavHey" -> "${request.data}?page=$page"
+            name == "FreePornVideos" -> "${request.data}$page/"
+            else -> "${request.data}/page/$page"
+        }
         val doc = getDoc(url)
         val items = doc.toSearchResponses()
         return newHomePageResponse(
@@ -106,20 +134,40 @@ open class GenericProvider(
 
     override suspend fun load(url: String): LoadResponse {
         val doc = getDoc(url)
-        val title = doc.selectFirst("h1")?.text()
+        val title = doc.selectFirst("h1")?.text()?.takeIf { it.isNotBlank() }
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
+                ?.takeIf { it.isNotBlank() }
             ?: doc.title().substringBefore(" | ").takeIf { it.isNotBlank() }
             ?: name
-        // FullPorner tidak punya og:image/og:description: poster dibangun
-        // dari id player, plot dari meta description.
-        val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
-            ?.takeIf { it.isNotBlank() }
+        // Banyak situs tidak punya og:image: poster diambil dari
+        // twitter:image, atribut poster video, gambar konten pertama,
+        // atau dibangun dari id player (FullPorner).
+        val poster = resolveUrl(doc.selectFirst("meta[property=og:image]")?.attr("content"))
+                ?.takeIf { !it.contains("logo", ignoreCase = true) }
+            ?: resolveUrl(doc.selectFirst("meta[name=twitter:image]")?.attr("content"))
+                ?.takeIf { !it.contains("logo", ignoreCase = true) }
+            ?: resolveUrl(doc.selectFirst("video[poster]")?.attr("poster"))
+            ?: posterUrlOf(
+                doc.selectFirst(
+                    "article img, .entry-content img, .post-content img, " +
+                        ".video-player img, .player img, main img"
+                )
+            )
             ?: Regex("""/player/([A-Za-z0-9]+)/\d+""").find(doc.html())
-                ?.let { "https://xiaoshenke.net/vid/" +
-                    it.groupValues[1].reversed() + "/720/i" }
+                ?.let {
+                    "https://xiaoshenke.net/vid/" +
+                        it.groupValues[1].reversed() + "/720/i"
+                }
+        // Plot: og:description sering kosong; lanjut ke meta description
+        // lalu paragraf konten pertama yang cukup panjang.
         val plot = doc.selectFirst("meta[property=og:description]")?.attr("content")
             ?.takeIf { it.isNotBlank() }
             ?: doc.selectFirst("meta[name=description]")?.attr("content")
+                ?.takeIf { it.isNotBlank() }
+            ?: doc.select(
+                ".entry-content p, .post-content p, article p, " +
+                    ".description p, .video-description p, main p"
+            ).map { it.text().trim() }.firstOrNull { it.length >= 40 }
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
             posterUrl = poster
             this.plot = plot
@@ -134,7 +182,72 @@ open class GenericProvider(
     ): Boolean {
         val doc = getDoc(data)
         var found = false
-        for (el in doc.select("iframe[src], embed[src], video source[src]")) {
+
+        // Media langsung di <video><source> (FreePornVideos/KVS): tidak ada
+        // extractor terdaftar untuk domainnya, jadi callback langsung.
+        // Hanya source di dalam <video>, preview terkait tidak ikut.
+        for (el in doc.select("video source[src]")) {
+            val src = resolveUrl(el.attr("src")) ?: continue
+            if (!src.contains(".mp4") && !src.contains(".m3u8")) continue
+            val quality = el.attr("label").filter { it.isDigit() }.toIntOrNull()
+                ?: com.lagradost.cloudstream3.utils.Qualities.Unknown.value
+            callback(
+                com.lagradost.cloudstream3.utils.newExtractorLink(
+                    source = name,
+                    name = "$name ${quality}p",
+                    url = src,
+                    com.lagradost.cloudstream3.utils.ExtractorLinkType.VIDEO
+                ) {
+                    this.referer = data
+                    this.quality = quality
+                }
+            )
+            found = true
+        }
+        // JavHey: daftar embed disembunyikan base64 di input#links,
+        // dipisah ",,,". Isinya player sendiri (domain berputar
+        // jsubindo/javsubindo/avsubindo, halaman embed berisi m3u8)
+        // plus host Vidhide bysebuho/my3cloud path /e/.
+        val linksEncoded = doc.selectFirst("input#links")?.attr("value")
+        if (!linksEncoded.isNullOrBlank()) {
+            val decoded = runCatching {
+                val padded = linksEncoded +
+                    "=".repeat((4 - linksEncoded.length % 4) % 4)
+                String(android.util.Base64.decode(padded, android.util.Base64.DEFAULT))
+            }.getOrNull()
+            for (embed in decoded.orEmpty().split(",,,").map { it.trim() }) {
+                if (!embed.startsWith("http")) continue
+                try {
+                    if (Regex("""(jsubindo|javsubindo|avsubindo)\.""").containsMatchIn(embed)) {
+                        val page = app.get(embed, referer = data).text.replace("\\/", "/")
+                        val origin = Regex("""https?://[^/]+""").find(embed)?.value.orEmpty()
+                        for (match in Regex("""[^\s"'\\]+\.m3u8[^\s"'\\]*""").findAll(page)) {
+                            val url = if (match.value.startsWith("http")) match.value
+                                else origin + "/" + match.value.trimStart('/')
+                            callback(
+                                com.lagradost.cloudstream3.utils.newExtractorLink(
+                                    source = name,
+                                    name = name,
+                                    url = url,
+                                    com.lagradost.cloudstream3.utils.ExtractorLinkType.M3U8
+                                ) {
+                                    this.referer = embed
+                                    this.quality =
+                                        com.lagradost.cloudstream3.utils.Qualities.Unknown.value
+                                }
+                            )
+                            found = true
+                        }
+                    } else if (embed.contains("/e/")) {
+                        if (loadExtractor(embed, data, subtitleCallback, callback)) {
+                            found = true
+                        }
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+        }
+        for (el in doc.select("iframe[src], embed[src]")) {
             val src = el.absUrl("src").ifEmpty { el.attr("src") }
             if (src.isBlank()) continue
             try {
@@ -252,7 +365,12 @@ open class GenericProvider(
         }
         // Server yang disembunyikan di JSON script (Roshy: kamehaus.net/e/...)
         // atau ditaruh sebagai tautan biasa (JavHey, JavSubIndo).
-        for (url in embedUrls) {
+        for (rawUrl in embedUrls) {
+            // Tautan download Vidhide memakai /d/, extractor mengharapkan /e/.
+            val url = if (
+                listOf("bysebuho.com", "my3cloud.com", "streamhx.win", "kamehaus.net")
+                    .any { rawUrl.contains(it) }
+            ) rawUrl.replace("/d/", "/e/") else rawUrl
             try {
                 if (loadExtractor(url, data, subtitleCallback, callback)) found = true
             } catch (_: Throwable) {
