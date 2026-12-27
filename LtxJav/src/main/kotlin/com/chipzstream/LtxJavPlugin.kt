@@ -20,5 +20,9 @@ class LtxJavPlugin : Plugin() {
         registerExtractorAPI(Streamget())
         registerExtractorAPI(Streamvid())
         registerExtractorAPI(Morencius())
+        registerExtractorAPI(Minochinos())
+        registerExtractorAPI(Dingtezuni())
+        registerExtractorAPI(D000d())
+        registerExtractorAPI(StreamtapeXyz())
     }
 }
