@@ -46,8 +46,22 @@ open class GenericProvider(
         }
     }
 
+    // JavHana: UA desktop bawaan aplikasi kena challenge Cloudflare
+    // (403 Just a moment) dan CloudflareKiller tidak bisa mengambil
+    // cf_clearance karena WebView Android tidak di-challenge.
+    // UA Android lolos bersih.
+    private val androidUaHeaders = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 14; Pixel 8) " +
+            "AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/131.0 Mobile Safari/537.36",
+        "Accept-Language" to "id,en;q=0.8"
+    )
+
     private suspend fun getDoc(url: String): Document =
-        app.get(url, interceptor = cfKiller).document
+        if (name == "JavHana") app.get(
+            url, headers = androidUaHeaders, interceptor = cfKiller
+        ).document
+        else app.get(url, interceptor = cfKiller).document
 
     // Poster dari <img>: alamat asli sering di data-src/data-original/
     // srcset, sedangkan src hanya placeholder lazy-load.
@@ -391,6 +405,7 @@ open class GenericProvider(
                 if (kind == "hls") {
                     val json = app.get(
                         "$mainUrl/play/$playId?json",
+                        headers = androidUaHeaders,
                         referer = data, interceptor = cfKiller
                     ).text
                     val playlist = Regex(""""r"\s*:\s*"([^"]+)"""")
@@ -416,6 +431,7 @@ open class GenericProvider(
                 } else if (kind == "embed") {
                     val resp = app.get(
                         "$mainUrl/play/$playId",
+                        headers = androidUaHeaders,
                         referer = data, interceptor = cfKiller
                     )
                     val finalUrl = resp.url
