@@ -75,7 +75,7 @@ open class GenericProvider(
         if (url == null) return null
         val bare = url.removePrefix("https://").removePrefix("http://")
         val sep = if (bare.contains("?")) "&" else "?"
-        return "https://i0.wp.com/$bare${sep}ssl=1"
+        return "https://i0.wp.com/$bare${sep}ssl=1&cb=8"
     }
 
     private suspend fun getDoc(url: String): Document =
@@ -129,10 +129,7 @@ open class GenericProvider(
             posterUrl = if (name == "JavHana") javHanaPoster(poster)
             else poster
             posterHeaders = if (name == "JavHana") {
-                mapOf(
-                    "Referer" to "$mainUrl/",
-                    "User-Agent" to androidUaHeaders["User-Agent"]!!
-                )
+                mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
             } else mapOf("Referer" to "$mainUrl/")
         }
     }
@@ -223,10 +220,7 @@ open class GenericProvider(
             posterUrl = if (name == "JavHana") javHanaPoster(poster)
             else poster
             posterHeaders = if (name == "JavHana") {
-                mapOf(
-                    "Referer" to "$mainUrl/",
-                    "User-Agent" to androidUaHeaders["User-Agent"]!!
-                )
+                mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
             } else mapOf("Referer" to "$mainUrl/")
             this.plot = plot
         }
