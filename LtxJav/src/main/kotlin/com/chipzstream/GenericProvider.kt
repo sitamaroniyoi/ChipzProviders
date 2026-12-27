@@ -113,7 +113,8 @@ open class GenericProvider(
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val url = when {
             page <= 1 -> request.data
-            name == "LtxJav" -> "$mainUrl/videos?page=$page"
+            name == "LtxJav" -> request.data +
+                (if (request.data.contains("?")) "&page=$page" else "?page=$page")
             name == "JavHey" || name == "JavHana" -> "${request.data}?page=$page"
             name == "FreePornVideos" -> "${request.data}$page/"
             else -> "${request.data}/page/$page"
@@ -638,9 +639,13 @@ open class GenericProvider(
         }
 
         // LtxJav: halaman embed tidak memuat URL media. Sumber diambil
-        // POST /p/t/<kode> {n, z:1}; respons biner IV(12) + AES-256-GCM
-        // (kunci SHA-256(n|s)) berisi gzip JSON {m: teks playlist,
-        // u: URL playlist cadangan}. Ada juga jalur JSON {"u": ...}.
+        // POST /p/t/<kode> {n, z:1, b: play.b}; tanpa echo b, POST
+        // ditolak 403 di jaringan yang skor bot-nya tinggi. Respons
+        // biner IV(12) + AES-256-GCM (kunci SHA-256(n|s)) berisi gzip
+        // JSON {m: teks playlist, u: path playlist relatif}. Playlist
+        // u hanya bisa diambil dengan cookie lxp dari Set-Cookie POST;
+        // tanpa cookie manifest 403 dan player buffering selamanya.
+        // Segmen mensyaratkan Referer domain ini.
         if (!found) {
             for (el in doc.select("iframe[src]")) {
                 val embedUrl = resolveUrl(el.attr("src")) ?: continue
@@ -661,13 +666,23 @@ open class GenericProvider(
                         .find(playJson)?.groupValues?.get(1) ?: continue
                     val token = Regex(""""n"\s*:\s*"([^"]+)"""")
                         .find(playJson)?.groupValues?.get(1) ?: continue
+                    val playB = Regex(""""b"\s*:\s*(\d+)""")
+                        .find(playJson)?.groupValues?.get(1)?.toIntOrNull()
+                    val payload = mutableMapOf<String, Any>(
+                        "n" to token, "z" to 1
+                    )
+                    if (playB != null) payload["b"] = playB
                     val resp = app.post(
                         "$mainUrl/p/t/$code",
                         headers = mapOf("Origin" to mainUrl),
                         referer = embedUrl,
-                        json = mapOf("n" to token, "z" to 1),
+                        json = payload,
                         interceptor = cfKiller
                     )
+                    val lxpCookie = resp.okhttpResponse
+                        .headers("Set-Cookie")
+                        .firstOrNull { it.startsWith("lxp=") }
+                        ?.substringBefore(";")
                     val bytes = resp.body.bytes()
                     val jsonText = if (bytes.firstOrNull() == '{'.code.toByte()) {
                         String(bytes)
@@ -694,10 +709,8 @@ open class GenericProvider(
                     Regex(""""u"\s*:\s*"([^"]+)"""").find(jsonText)
                         ?.groupValues?.get(1)
                         ?.replace("\\/", "/")
+                        ?.let { resolveUrl(it) }
                         ?.let { candidates.add(it) }
-                    Regex("""https?://[^\s"'\\]+\.m3u8[^\s"'\\]*""")
-                        .findAll(jsonText.replace("\\/", "/"))
-                        .forEach { candidates.add(it.value) }
                     for (url in candidates.distinct()) {
                         callback(
                             com.lagradost.cloudstream3.utils.newExtractorLink(
@@ -708,7 +721,19 @@ open class GenericProvider(
                                     .ExtractorLinkType.M3U8
                             ) {
                                 this.referer = embedUrl
-                                this.headers = mapOf("Origin" to mainUrl)
+                                this.headers = buildMap {
+                                    put("Origin", mainUrl)
+                                    put(
+                                        "User-Agent",
+                                        "Mozilla/5.0 (Linux; Android 14; " +
+                                            "Pixel 8) AppleWebKit/537.36 " +
+                                            "(KHTML, like Gecko) " +
+                                            "Chrome/131.0 Mobile Safari/537.36"
+                                    )
+                                    if (lxpCookie != null) {
+                                        put("Cookie", lxpCookie)
+                                    }
+                                }
                                 this.quality =
                                     com.lagradost.cloudstream3.utils
                                         .Qualities.Unknown.value
