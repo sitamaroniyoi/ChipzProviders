@@ -108,9 +108,18 @@ open class GenericProvider(
         val doc = getDoc(url)
         val title = doc.selectFirst("h1")?.text()
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")
+            ?: doc.title().substringBefore(" | ").takeIf { it.isNotBlank() }
             ?: name
+        // FullPorner tidak punya og:image/og:description: poster dibangun
+        // dari id player, plot dari meta description.
         val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")
+            ?.takeIf { it.isNotBlank() }
+            ?: Regex("""/player/([A-Za-z0-9]+)/\d+""").find(doc.html())
+                ?.let { "https://xiaoshenke.net/vid/" +
+                    it.groupValues[1].reversed() + "/720/i" }
         val plot = doc.selectFirst("meta[property=og:description]")?.attr("content")
+            ?.takeIf { it.isNotBlank() }
+            ?: doc.selectFirst("meta[name=description]")?.attr("content")
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
             posterUrl = poster
             this.plot = plot
