@@ -68,17 +68,27 @@ open class GenericProvider(
         return h.toString(36)
     }
 
-    // Poster JavHana: host gambar aslinya digerbangi UA dan CDN
-    // katalog DMM tidak tembus di aplikasi pengguna, jadi poster
-    // katalog DMM (id sama dengan nama file poster aslinya, mis.
-    // 1fns00286-640.webp -> 1fns00286) disajikan lewat CDN gambar
-    // weserv dalam ukuran kartu. Pola tak dikenal: URL apa adanya.
+    // Poster JavHana, tiga kasus:
+    // 1. Id katalog DMM biasa / ber-underscore (h_...): poster
+    //    katalog DMM disajikan lewat CDN gambar weserv, karena
+    //    host asal digerbangi UA dan CDN DMM tidak tembus di
+    //    aplikasi pengguna.
+    // 2. Non-DMM (mis. fc2-ppv-5028277-640.webp): tidak ada di
+    //    DMM, poster asal disajikan lewat proxy Photon.
+    // 3. Selain itu: URL apa adanya.
     private fun javHanaPoster(url: String?): String? {
         if (url == null) return null
-        val id = Regex("""img\.javhana\.com/([a-z0-9]+)(?:-\d+)?\.(?:webp|jpg)""")
-            .find(url)?.groupValues?.get(1) ?: return url
-        return "https://images.weserv.nl/?url=" +
-            "awsimgsrc.dmm.com/dig/digital/video/$id/${id}ps.jpg&w=512"
+        val dmmId = Regex("""img\.javhana\.com/([a-z0-9_]+)(?:-\d+)?\.(?:webp|jpg)""")
+            .find(url)?.groupValues?.get(1)
+        if (dmmId != null) {
+            return "https://images.weserv.nl/?url=" +
+                "awsimgsrc.dmm.com/dig/digital/video/$dmmId/${dmmId}ps.jpg&w=512"
+        }
+        if (url.contains("img.javhana.com/")) {
+            val bare = url.removePrefix("https://").removePrefix("http://")
+            return "https://i0.wp.com/$bare?ssl=1"
+        }
+        return url
     }
 
     private suspend fun getDoc(url: String): Document =
@@ -129,15 +139,18 @@ open class GenericProvider(
         // mengembalikan kosong untuk path relatif (poster PornHD8K hilang).
         val poster = posterUrlOf(img)
         return newMovieSearchResponse(title, href, TvType.NSFW) {
-            posterUrl = if (name == "JavHana") javHanaPoster(poster)
-            else poster
-            // Poster JavHana tanpa header tambahan: UA palsu di
-            // request gambar aplikasi ditolak beberapa host dari
-            // jaringan pengguna, padahal URL yang sama kebuka di
-            // browser. Biarkan pemuat gambar aplikasi apa adanya.
-            posterHeaders = if (name == "JavHana") {
-                emptyMap()
-            } else mapOf("Referer" to "$mainUrl/")
+            val resolvedPoster =
+                if (name == "JavHana") javHanaPoster(poster) else poster
+            posterUrl = resolvedPoster
+            // Header poster JavHana hanya bila poster jatuh ke host
+            // asal yang digerbangi UA desktop bawaan pemuat gambar;
+            // jalur CDN/proxy tanpa header tambahan.
+            posterHeaders = when {
+                name != "JavHana" -> mapOf("Referer" to "$mainUrl/")
+                resolvedPoster?.contains("img.javhana.com") == true ->
+                    mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
+                else -> emptyMap()
+            }
         }
     }
 
@@ -224,15 +237,18 @@ open class GenericProvider(
                     ".description p, .video-description p, main p"
             ).map { it.text().trim() }.firstOrNull { it.length >= 40 }
         return newMovieLoadResponse(title, url, TvType.NSFW, url) {
-            posterUrl = if (name == "JavHana") javHanaPoster(poster)
-            else poster
-            // Poster JavHana tanpa header tambahan: UA palsu di
-            // request gambar aplikasi ditolak beberapa host dari
-            // jaringan pengguna, padahal URL yang sama kebuka di
-            // browser. Biarkan pemuat gambar aplikasi apa adanya.
-            posterHeaders = if (name == "JavHana") {
-                emptyMap()
-            } else mapOf("Referer" to "$mainUrl/")
+            val resolvedPoster =
+                if (name == "JavHana") javHanaPoster(poster) else poster
+            posterUrl = resolvedPoster
+            // Header poster JavHana hanya bila poster jatuh ke host
+            // asal yang digerbangi UA desktop bawaan pemuat gambar;
+            // jalur CDN/proxy tanpa header tambahan.
+            posterHeaders = when {
+                name != "JavHana" -> mapOf("Referer" to "$mainUrl/")
+                resolvedPoster?.contains("img.javhana.com") == true ->
+                    mapOf("User-Agent" to androidUaHeaders["User-Agent"]!!)
+                else -> emptyMap()
+            }
             this.plot = plot
         }
     }
