@@ -13,7 +13,7 @@ class HDPorn92Plugin : Plugin() {
                 "https://hdporn92.com",
                 "en",
                 listOf(
-                    "/?orderby=views" to "Populer",
+                    "/?filter=most-viewed" to "Populer",
                     "/category/allanal" to "Anal",
                     "/?s=big+ass" to "Big Ass",
                     "/?s=big+tits" to "Big Tits"
