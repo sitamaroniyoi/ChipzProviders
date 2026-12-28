@@ -79,8 +79,25 @@ class SupJavProvider : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val doc = getDoc("$mainUrl/?s=${query.replace(" ", "+")}")
-        return doc.toSearchResponses()
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val q = java.net.URLEncoder.encode(trimmed, "UTF-8")
+        val doc = getDoc("$mainUrl/?s=$q").clone()
+        doc.select(
+            "aside, #sidebar, .sidebar, .widget-area, header, footer, nav, .related"
+        ).remove()
+        val text = doc.text().lowercase()
+        if (text.contains("nothing found") || text.contains("no results")) {
+            return emptyList()
+        }
+        val tokens = trimmed.lowercase()
+            .split(Regex("""[\s\-_+]+"""))
+            .filter { it.length >= 2 }
+        return doc.toSearchResponses().sortedByDescending { item ->
+            val t = item.name.lowercase()
+            val u = item.url.lowercase()
+            tokens.sumOf { tok -> if (t.contains(tok)) 2L else if (u.contains(tok)) 1L else 0L }
+        }
     }
 
     override suspend fun load(url: String): LoadResponse {
