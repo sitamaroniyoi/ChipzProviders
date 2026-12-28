@@ -1,4 +1,4 @@
-version = 6
+version = 7
 
 cloudstream {
     description = "JAV censored dan uncensored dari javmost.ws"

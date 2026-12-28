@@ -7,7 +7,21 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class JavMostPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("JavMost", "https://www.javmost.ws", "en", listOf("/category/uncensor" to "Uncensored", "/category/Anal" to "Anal", "/category/Big%20Tits" to "Big Tits", "/category/Married%20Woman" to "Married Woman", "/topweek" to "Top Week", "/category/censor" to "Censored"), "/release/new"))
+        registerMainAPI(
+            GenericProvider(
+                "JavMost",
+                "https://www.javmost.ws",
+                "en",
+                listOf(
+                    "/topweek" to "Populer",
+                    "/category/uncensor" to "Uncensored",
+                    "/category/Anal" to "Anal",
+                    "/category/Big%20Ass" to "Big Ass",
+                    "/category/Big%20Tits" to "Big Tits"
+                ),
+                "/release/new"
+            )
+        )
         registerCommonExtractors(this)
     }
 }
