@@ -7,7 +7,22 @@ import com.lagradost.cloudstream3.plugins.Plugin
 @CloudstreamPlugin
 class LtxJavPlugin : Plugin() {
     override fun load(context: Context) {
-        registerMainAPI(GenericProvider("LtxJav", "https://ltxjav.com", "en", listOf("/videos?category=ltx-restored" to "LTX Restored", "/videos?category=uncensored" to "Uncensored", "/videos?tag=anal" to "Anal", "/videos?cat=amateur" to "Amateur", "/videos?cat=drama" to "Drama", "/videos?cat=chinese-av" to "Chinese AV", "/videos?cat=korean-av" to "Korean AV"), "/videos"))
+        registerMainAPI(
+            GenericProvider(
+                "LtxJav",
+                "https://ltxjav.com",
+                "en",
+                listOf(
+                    "/videos?sort=views" to "Populer",
+                    "/videos?category=ltx-restored" to "LTX Uncensored",
+                    "/videos?category=uncensored" to "Uncensored",
+                    "/videos?tag=anal" to "Anal",
+                    "/videos?tag=big-ass" to "Big Ass",
+                    "/videos?tag=big-tits" to "Big Tits"
+                ),
+                "/videos"
+            )
+        )
         registerCommonExtractors(this)
     }
 }
