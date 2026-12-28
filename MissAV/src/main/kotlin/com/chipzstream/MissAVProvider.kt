@@ -35,14 +35,12 @@ class MissAVProvider : MainAPI() {
     // angka di bawah mengikuti struktur situs saat ini.
     override val mainPage = mainPageOf(
         "/dm514/en/new" to "Terbaru",
-        "/dm588/en/release" to "Rilis Baru",
-        "/dm291/en/today-hot" to "Populer Hari Ini",
-        "/dm169/en/weekly-hot" to "Populer Minggu Ini",
-        "/dm256/en/monthly-hot" to "Populer Bulan Ini",
-        "/dm620/en/uncensored-leak" to "Uncensored Leak",
-        "/dm97/en/fc2" to "FC2",
-        "/dm34/en/madou" to "Madou",
-        "/en/klive" to "Korean Live"
+        "/dm169/en/weekly-hot" to "Populer",
+        "/dm620/en/uncensored-leak" to "Uncensored",
+        "/en/english-subtitle" to "English Sub",
+        "/en/genres/Anal" to "Anal",
+        "/en/genres/Big%20Ass" to "Big Ass",
+        "/en/genres/Big%20Breasts" to "Big Tits"
     )
 
     private fun resolveUrl(url: String?): String? {
