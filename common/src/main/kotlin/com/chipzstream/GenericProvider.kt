@@ -18,6 +18,9 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.loadExtractor
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 
 open class GenericProvider(
     override var name: String,
@@ -277,6 +280,53 @@ open class GenericProvider(
             posterUrl = resolvedPoster
             posterHeaders = resolvedHeaders
             this.plot = plot
+        }
+    }
+
+    override fun getVideoInterceptor(extractorLink: ExtractorLink): Interceptor? {
+        if (name != "PornHD8K") return null
+        return Interceptor { chain ->
+            val response = chain.proceed(chain.request())
+            val url = chain.request().url.toString()
+            val contentType = response.header("Content-Type").orEmpty()
+            if (!response.isSuccessful ||
+                url.contains(".m3u8", ignoreCase = true) ||
+                contentType.contains("mpegurl", ignoreCase = true)
+            ) {
+                return@Interceptor response
+            }
+            val body = response.body ?: return@Interceptor response
+            val bytes = body.bytes()
+            // PornHD8K menyamarkan segmen MPEG-TS dengan header gambar JPEG palsu
+            // (597 byte, FF D8 FF E0..., dengan byte 0x47 palsu di offset 284).
+            // Cari sinkronisasi TS sejati: tiga byte 0x47 berjarak 188 byte.
+            var offset = 0
+            val limit = minOf(bytes.size - 377, 4096)
+            if (limit > 0 && bytes[0] != 0x47.toByte()) {
+                for (i in 1..limit) {
+                    if (bytes[i] == 0x47.toByte() &&
+                        bytes[i + 188] == 0x47.toByte() &&
+                        bytes[i + 376] == 0x47.toByte()
+                    ) {
+                        offset = i
+                        break
+                    }
+                }
+            }
+            if (offset > 0) {
+                val cleanBytes = bytes.copyOfRange(offset, bytes.size)
+                val cleanBody = cleanBytes.toResponseBody("video/mp2t".toMediaType())
+                response.newBuilder()
+                    .removeHeader("Content-Encoding")
+                    .header("Content-Length", cleanBytes.size.toString())
+                    .header("Content-Type", "video/mp2t")
+                    .body(cleanBody)
+                    .build()
+            } else {
+                response.newBuilder()
+                    .body(bytes.toResponseBody(body.contentType()))
+                    .build()
+            }
         }
     }
 
