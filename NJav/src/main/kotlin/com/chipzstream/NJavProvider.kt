@@ -33,14 +33,13 @@ class NJavProvider : MainAPI() {
 
     // Path pendek otomatis diarahkan situs ke prefix /dmNNN/ terbaru.
     override val mainPage = mainPageOf(
-        "/en/english-subtitle" to "English Subtitle",
-        "/en/uncensored-leak" to "Uncensored Leak",
         "/en/new" to "Terbaru",
-        "/en/release" to "Rilis Baru",
-        "/en/today-hot" to "Populer Hari Ini",
-        "/en/weekly-hot" to "Populer Minggu Ini",
-        "/en/fc2" to "FC2",
-        "/en/siro" to "SIRO"
+        "/en/weekly-hot" to "Populer",
+        "/en/uncensored-leak" to "Uncensored",
+        "/en/english-subtitle" to "English Sub",
+        "/en/genres/Anal" to "Anal",
+        "/en/genres/Big%20Ass" to "Big Ass",
+        "/en/genres/Big%20Breasts" to "Big Tits"
     )
 
     private fun resolveUrl(url: String?): String? {

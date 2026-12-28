@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Video JAV Uncensored Leak & English Subtitle dari njavtv.com"
