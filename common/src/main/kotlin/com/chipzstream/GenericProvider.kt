@@ -1309,6 +1309,46 @@ open class GenericProvider(
             found = true
         }
 
+        // f4stream / f4jav.xyz: HTML memuat data-api="/api/play/<uuid>";
+        // GET <origin><apiPath>?ab=0&n=1 -> JSON { "src": "https://.../playlist.txt" }
+        // CDN f4s.top wajib menerima header Origin + Referer domain embed.
+        if (html.contains("data-api=\"/api/play/") || html.contains("data-api='/api/play/")) {
+            runCatching {
+                val origin = Regex("""https?://[^/]+""")
+                    .find(finalUrl)?.value.orEmpty()
+                val apiPath = Regex("""data-api=["'](/api/play/[^"']+)["']""")
+                    .find(html)?.groupValues?.get(1)
+                if (apiPath != null && origin.isNotBlank()) {
+                    val sep = if (apiPath.contains("?")) "&" else "?"
+                    val apiText = app.get(
+                        "$origin$apiPath${sep}ab=0&n=1",
+                        referer = finalUrl,
+                        interceptor = cfKiller
+                    ).text
+                    val srcUrl = org.json.JSONObject(apiText).optString("src")
+                    if (srcUrl.startsWith("http")) {
+                        callback(
+                            com.lagradost.cloudstream3.utils.newExtractorLink(
+                                source = name,
+                                name = "$name (F4Stream)",
+                                url = srcUrl,
+                                com.lagradost.cloudstream3.utils.ExtractorLinkType.M3U8
+                            ) {
+                                this.referer = "$origin/"
+                                this.headers = mapOf(
+                                    "Origin" to origin,
+                                    "Referer" to "$origin/"
+                                )
+                                this.quality =
+                                    com.lagradost.cloudstream3.utils.Qualities.Unknown.value
+                            }
+                        )
+                        found = true
+                    }
+                }
+            }
+        }
+
         // DoodStream generik berbasis konten (/pass_md5/...)
         if (searchPool.contains("/pass_md5/")) {
             runCatching {
