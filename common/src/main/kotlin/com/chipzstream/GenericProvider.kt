@@ -505,8 +505,19 @@ open class GenericProvider(
                 if (!embed.startsWith("http")) continue
                 attemptedEmbeds.add(embed)
                 try {
-                    if (Regex("""(jsubindo|javsubindo|avsubindo)\.""").containsMatchIn(embed)) {
-                        val page = app.get(embed, referer = data).text.replace("\\/", "/")
+                    if (Regex("""(?:^|//|\.)[a-z]{1,4}subindo\.""", RegexOption.IGNORE_CASE)
+                            .containsMatchIn(embed)
+                    ) {
+                        val rawPage = app.get(
+                            embed,
+                            referer = data,
+                            interceptor = cfKiller
+                        ).text
+                        val unpackedPage = runCatching {
+                            com.lagradost.cloudstream3.utils.getAndUnpack(rawPage)
+                        }.getOrDefault("")
+                        val page = (if (unpackedPage.isNotBlank()) "$unpackedPage\n$rawPage" else rawPage)
+                            .replace("\\/", "/")
                         val origin = Regex("""https?://[^/]+""").find(embed)?.value.orEmpty()
                         for (match in Regex("""[^\s"'\\]+\.m3u8[^\s"'\\]*""").findAll(page)) {
                             val url = if (match.value.startsWith("http")) match.value
@@ -1451,6 +1462,25 @@ open class GenericProvider(
                 }
             )
             found = true
+        }
+
+        // Byse Frontend SPA generik (byseraguci.com, bysebuho.com, dan mirror byse*.com baru):
+        // panggil ByseExtractor secara otomatis bila halaman memuat penanda "Byse Frontend"
+        // atau hostname diawali "byse".
+        val finalHost = runCatching {
+            java.net.URI(finalUrl).host.orEmpty().lowercase().removePrefix("www.")
+        }.getOrDefault("")
+        if (html.contains("Byse Frontend", ignoreCase = true) ||
+            finalHost.startsWith("byse")
+        ) {
+            runCatching {
+                val byseLinks = ByseExtractor().getUrl(finalUrl, embedUrl).orEmpty()
+                for (link in byseLinks) {
+                    callback(link)
+                    found = true
+                }
+            }
+            if (found) return true
         }
 
         // f4stream / f4jav.xyz: HTML memuat data-api="/api/play/<uuid>";

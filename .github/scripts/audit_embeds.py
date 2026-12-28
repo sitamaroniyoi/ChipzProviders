@@ -62,7 +62,7 @@ BUILTIN_SUPPORTED = [
     "vidoza", "streamsb", "youtube.com", "youtu.be", "vimeo.com",
     "dailymotion.com",
     # Player sendiri JavHey (domain berputar, isinya m3u8 langsung).
-    "jsubindo", "javsubindo", "avsubindo",
+    "subindo",  # rotasi player sendiri JavHey (*subindo.*)
 ]
 
 AD_DOMAINS = [

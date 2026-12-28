@@ -26,7 +26,7 @@
     },
     "bysebuho.com": {
       "extractor": "Bysebuho",
-      "jenis": "VidhideExtractor",
+      "jenis": "ByseExtractor",
       "terpasang_di": [
         "FreePornVideos",
         "FullPorner",
@@ -53,6 +53,30 @@
       },
       "catatan": "",
       "pertama_terlihat": "2026-12-27"
+    },
+    "byseraguci.com": {
+      "extractor": "Byseraguci",
+      "jenis": "ByseExtractor",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavGG",
+        "JavGuru",
+        "JavHana",
+        "JavHey",
+        "JavMost",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "PornHD8K",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu"
+      ],
+      "terbukti_di": {},
+      "catatan": "Byse Frontend SPA (AES-GCM /api/videos/<code>/embed/playback)"
     },
     "d0000d.com": {
       "extractor": "D0000d",
@@ -216,6 +240,30 @@
       ],
       "terbukti_di": {},
       "catatan": ""
+    },
+    "earnsharing-embed.com": {
+      "extractor": "EarnsharingEmbed",
+      "jenis": "EarnsharingEmbed",
+      "terpasang_di": [
+        "FreePornVideos",
+        "FullPorner",
+        "HDPorn92",
+        "JavGG",
+        "JavGuru",
+        "JavHana",
+        "JavHey",
+        "JavMost",
+        "JavSubId",
+        "JavSubIndo",
+        "Javtiful",
+        "LtxJav",
+        "PornHD8K",
+        "Roshy",
+        "SubindoJav",
+        "Sukawibu"
+      ],
+      "terbukti_di": {},
+      "catatan": "JW Player + /api/stream/tracking AES-128-CBC"
     },
     "emturbovid.com": {
       "extractor": "EmTurbovid",
