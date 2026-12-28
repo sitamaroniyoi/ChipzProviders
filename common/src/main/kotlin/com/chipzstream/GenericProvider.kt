@@ -191,18 +191,86 @@ open class GenericProvider(
         )
     }
 
-    override suspend fun search(query: String): List<SearchResponse> {
-        val q = query.replace(" ", "+")
-        val searchUrls = when (name) {
-            "JavHana" -> listOf("$mainUrl/id/search?q=$q")
-            "JavMost" -> listOf("$mainUrl/search/$q/")
-            "PornHD8K" -> listOf("$mainUrl/search/$q")
-            else -> listOf("$mainUrl/?s=$q", "$mainUrl/search?q=$q", "$mainUrl/search/$q")
+    private fun Document.toSearchResultsOnly(): List<SearchResponse> {
+        // Klon dokumen lalu buang area sidebar, widget, header, footer, dan
+        // rekomendasi agar video acak tidak ikut terbaca sebagai hasil pencarian.
+        val clean = this.clone()
+        clean.select(
+            "aside, #sidebar, .sidebar, .widget-area, header, footer, nav, " +
+                ".related, .related-videos, .related-posts, .recommended, .popular-videos"
+        ).remove()
+
+        val scope: Element = clean.selectFirst(
+            "#primary, main, #main, .content-area, #content"
+        ) ?: clean.body() ?: clean
+
+        val scopeText = scope.text().lowercase()
+        val emptyMarkers = listOf(
+            "nothing found",
+            "no results found",
+            "no results",
+            "no videos found",
+            "no video found",
+            "sorry, but nothing matched",
+            "tidak ditemukan",
+            "tidak ada hasil",
+            "0 videos found"
+        )
+        // Jika teks halaman utama menyatakan hasil kosong dan tidak ada kartu
+        // di dalam kontainer utama, kembalikan list kosong secara tegas.
+        val scopedDoc = org.jsoup.nodes.Document(baseUri()).also { it.appendChild(scope.clone()) }
+        val items = scopedDoc.toSearchResponses()
+        if (emptyMarkers.any { scopeText.contains(it) } &&
+            (items.isEmpty() || scopeText.contains("nothing found") || scopeText.contains("sorry, but nothing matched"))
+        ) {
+            return emptyList()
         }
+        return items
+    }
+
+    private fun List<SearchResponse>.rankByRelevance(query: String): List<SearchResponse> {
+        val tokens = query.trim().lowercase()
+            .split(Regex("""[\s\-_+]+"""))
+            .filter { it.length >= 2 }
+        if (tokens.isEmpty()) return this
+        return this.sortedByDescending { item ->
+            val title = item.name.lowercase()
+            val url = item.url.lowercase()
+            var score = 0
+            for (token in tokens) {
+                if (title.contains(token)) score += 2
+                else if (url.contains(token)) score += 1
+            }
+            score
+        }
+    }
+
+    override suspend fun search(query: String): List<SearchResponse> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val q = java.net.URLEncoder.encode(trimmed, "UTF-8")
+        val qPath = q.replace("+", "%20")
+
+        val searchUrls = when (name) {
+            "FreePornVideos" -> listOf("$mainUrl/search/?q=$q")
+            "FullPorner" -> listOf("$mainUrl/search?q=$q")
+            "JavHana" -> listOf("$mainUrl/id/search?q=$q")
+            "JavHey" -> listOf("$mainUrl/search?s=$q")
+            "Javtiful" -> listOf("$mainUrl/search?q=$q")
+            "LtxJav" -> listOf("$mainUrl/search?q=$q")
+            "JavMost" -> listOf("$mainUrl/search/$qPath/")
+            "PornHD8K" -> listOf("$mainUrl/search/$qPath")
+            // Sisanya berbasis WordPress (HDPorn92, JavGG, JavGuru, JavSubId,
+            // JavSubIndo, Roshy, SubindoJav, Sukawibu).
+            else -> listOf("$mainUrl/?s=$q")
+        }
+
         for (url in searchUrls) {
             try {
-                val results = getDoc(url).toSearchResponses()
-                if (results.isNotEmpty()) return results
+                val results = getDoc(url).toSearchResultsOnly()
+                if (results.isNotEmpty()) {
+                    return results.rankByRelevance(trimmed)
+                }
             } catch (_: Throwable) {
             }
         }
