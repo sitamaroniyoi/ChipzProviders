@@ -15,13 +15,10 @@ class JavtifulPlugin : Plugin() {
                 listOf(
                     "/uncensored" to "Uncensored",
                     "/search?q=anal" to "Anal",
-                    "/category/amateur" to "Amateur",
-                    "/category/big-tits" to "Big Tits",
-                    "/category/beautiful-girl" to "Beautiful Girl",
-                    "/category/married-woman" to "Married Woman",
-                    "/category/mature-woman" to "Mature Woman",
-                    "/category/drama" to "Drama"
-                )
+                    "/search?q=big+ass" to "Big Ass",
+                    "/category/big-tits" to "Big Tits"
+                ),
+                "/videos"
             )
         )
         registerCommonExtractors(this)
