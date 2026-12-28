@@ -1,4 +1,4 @@
-version = 2
+version = 3
 
 cloudstream {
     description = "Video HD dari en.pornhd8k.me"
