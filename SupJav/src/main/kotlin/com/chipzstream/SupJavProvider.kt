@@ -29,13 +29,10 @@ class SupJavProvider : MainAPI() {
     private val cfKiller = CloudflareKiller()
 
     override val mainPage = mainPageOf(
-        "$mainUrl/category/censored-jav" to "Censored",
+        "$mainUrl/category/censored-jav" to "Terbaru",
         "$mainUrl/category/uncensored-jav" to "Uncensored",
-        "$mainUrl/category/english-subtitles" to "English Subtitles",
-        "$mainUrl/category/chinese-subtitles" to "Chinese Subtitles",
-        "$mainUrl/category/amateur" to "Amateur",
         "$mainUrl/category/reducing-mosaic" to "Reducing Mosaic",
-        "$mainUrl/tag/4k" to "4K",
+        "$mainUrl/category/english-subtitles" to "English Sub"
     )
 
     private suspend fun getDoc(url: String): Document =
