@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Video JAV English Subtitle & Uncensored dari javgg.net"
