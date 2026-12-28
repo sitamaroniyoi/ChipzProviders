@@ -93,7 +93,7 @@ open class GenericProvider(
     // Poster dari <img>: alamat asli sering di data-src/data-original/
     // srcset, sedangkan src hanya placeholder lazy-load.
     private fun posterUrlOf(img: Element?): String? {
-        if (img == null) return null
+        if (img == null || img.className().contains("logo", ignoreCase = true)) return null
         val candidates = listOf(
             img.attr("data-front-lazy-src"),
             img.attr("data-src"),
@@ -108,7 +108,7 @@ open class GenericProvider(
             url.takeIf {
                 !it.contains("placeholder", ignoreCase = true) &&
                     !it.contains("blank.", ignoreCase = true) &&
-                    !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) &&
+                    !Regex("(?i)(?<![a-z])logo(?:final|[-_0-9.]|$)").containsMatchIn(it) &&
                     !it.contains("httpnull", ignoreCase = true) &&
                     !it.contains("histats", ignoreCase = true) &&
                     !it.contains("statcounter", ignoreCase = true) &&
@@ -172,10 +172,9 @@ open class GenericProvider(
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val url = when {
             page <= 1 -> request.data
-            name == "LtxJav" -> request.data +
+            name == "LtxJav" || name == "Javtiful" -> request.data +
                 (if (request.data.contains("?")) "&page=$page" else "?page=$page")
-            name == "JavHey" || name == "JavHana" || name == "Javtiful" ->
-                "${request.data}?page=$page"
+            name == "JavHey" || name == "JavHana" -> "${request.data}?page=$page"
             name == "FreePornVideos" -> "${request.data}$page/"
             else -> "${request.data}/page/$page"
         }
@@ -222,12 +221,12 @@ open class GenericProvider(
         } else null)
             ?: resolveUrl(doc.selectFirst("meta[property=og:image]")?.attr("content"))
                 ?.takeIf {
-                    !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) &&
+                    !Regex("(?i)(?<![a-z])logo(?:final|[-_0-9.]|$)").containsMatchIn(it) &&
                         !it.contains("httpnull", ignoreCase = true)
                 }
             ?: resolveUrl(doc.selectFirst("meta[name=twitter:image]")?.attr("content"))
                 ?.takeIf {
-                    !Regex("(?i)(?<![a-z])logo(?![a-z])").containsMatchIn(it) &&
+                    !Regex("(?i)(?<![a-z])logo(?:final|[-_0-9.]|$)").containsMatchIn(it) &&
                         !it.contains("httpnull", ignoreCase = true)
                 }
             ?: resolveUrl(doc.selectFirst("video[poster]")?.attr("poster"))
@@ -236,10 +235,13 @@ open class GenericProvider(
                     "https://xiaoshenke.net/vid/" +
                         it.groupValues[1].reversed() + "/720/i"
                 }
+            ?: doc.selectFirst(".large-screenimg img, .large-screenshot img")
+                ?.let { posterUrlOf(it) }
             ?: doc.select(
                 "article img, .entry-content img, .post-content img, " +
-                    ".video-player img, .player img, main img, img"
+                    ".video-player img, .player img, main img"
             ).firstNotNullOfOrNull { posterUrlOf(it) }
+            ?: doc.select("img").firstNotNullOfOrNull { posterUrlOf(it) }
         // Plot: og:description sering kosong; lanjut ke meta description
         // lalu paragraf konten pertama yang cukup panjang.
         val plot = doc.selectFirst("meta[property=og:description]")?.attr("content")
