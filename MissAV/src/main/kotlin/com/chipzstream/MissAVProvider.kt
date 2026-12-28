@@ -88,9 +88,12 @@ class MissAVProvider : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val q = query.trim().replace(" ", "-")
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val q = java.net.URLEncoder.encode(trimmed, "UTF-8").replace("+", "%20")
         val results = mutableListOf<SearchResponse>()
-        for (page in 1..5) {
+        // Dibatasi 2 halaman agar pencarian responsif dan mengurangi risiko HTTP 429.
+        for (page in 1..2) {
             val doc = try {
                 app.get("$mainUrl/en/search/$q?page=$page", interceptor = cfKiller).document
             } catch (_: Throwable) {
@@ -100,7 +103,14 @@ class MissAVProvider : MainAPI() {
             if (pageResults.isEmpty()) break
             results += pageResults
         }
-        return results.distinctBy { it.url }
+        val tokens = trimmed.lowercase()
+            .split(Regex("""[\s\-_+]+"""))
+            .filter { it.length >= 2 }
+        return results.distinctBy { it.url }.sortedByDescending { item ->
+            val t = item.name.lowercase()
+            val u = item.url.lowercase()
+            tokens.sumOf { tok -> if (t.contains(tok)) 2L else if (u.contains(tok)) 1L else 0L }
+        }
     }
 
     override suspend fun load(url: String): LoadResponse {
