@@ -13,6 +13,7 @@ class RoshyPlugin : Plugin() {
                 "https://roshy.tv",
                 "en",
                 listOf(
+                    "/category/english-sub-17+decensored-8" to "Eng Sub + Decensored",
                     "/category/english-sub" to "English Sub",
                     "/category/anal" to "Anal",
                     "/category/big-ass" to "Big Ass",
