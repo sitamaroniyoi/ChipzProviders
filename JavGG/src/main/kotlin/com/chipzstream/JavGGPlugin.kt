@@ -13,13 +13,15 @@ class JavGGPlugin : Plugin() {
                 "https://javgg.net",
                 "en",
                 listOf(
-                    "/tag/english-subtitle" to "English Subtitle",
-                    "/tag/uncensored-leak" to "Uncensored Leak",
-                    "/tag/reduce-mosaic" to "Reduce Mosaic",
-                    "/new-post" to "Terbaru",
-                    "/tag/censored" to "Censored",
-                    "/tag/chinese-subtitle" to "Chinese Subtitle"
-                )
+                    "/tag/ltx-demosaic" to "LTX Uncensored",
+                    "/tag/uncensored-leak" to "Uncensored",
+                    "/tag/reduce-mosaic" to "Reducing Mosaic",
+                    "/tag/english-subtitle" to "English Sub",
+                    "/genre/anal" to "Anal",
+                    "/genre/big-ass" to "Big Ass",
+                    "/genre/big-tits" to "Big Tits"
+                ),
+                "/new-post"
             )
         )
         registerCommonExtractors(this)
