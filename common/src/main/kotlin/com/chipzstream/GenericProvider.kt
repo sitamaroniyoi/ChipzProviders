@@ -176,6 +176,7 @@ open class GenericProvider(
                 (if (request.data.contains("?")) "&page=$page" else "?page=$page")
             name == "JavHey" || name == "JavHana" -> "${request.data}?page=$page"
             name == "FreePornVideos" -> "${request.data}$page/"
+            name == "PornHD8K" -> "${request.data.trimEnd('/')}/page-$page"
             request.data.contains("?") -> "${request.data}&paged=$page"
             else -> "${request.data.trimEnd('/')}/page/$page"
         }
@@ -192,6 +193,7 @@ open class GenericProvider(
         val searchUrls = when (name) {
             "JavHana" -> listOf("$mainUrl/id/search?q=$q")
             "JavMost" -> listOf("$mainUrl/search/$q/")
+            "PornHD8K" -> listOf("$mainUrl/search/$q")
             else -> listOf("$mainUrl/?s=$q", "$mainUrl/search?q=$q", "$mainUrl/search/$q")
         }
         for (url in searchUrls) {
@@ -256,7 +258,15 @@ open class GenericProvider(
         // Sama seperti toSearchResponse: `name` di dalam lambda
         // builder adalah judul video, jadi hitung di luar lambda.
         val isJavHana = this@GenericProvider.name == "JavHana"
-        val resolvedPoster = if (isJavHana) javHanaPoster(poster) else poster
+        val isPornHD8K = this@GenericProvider.name == "PornHD8K"
+        val resolvedPoster = when {
+            isJavHana -> javHanaPoster(poster)
+            isPornHD8K -> poster?.replace(
+                Regex("""https?://(?:[^/]*\.)?pornhd8k\.net"""),
+                mainUrl
+            )
+            else -> poster
+        }
         val resolvedHeaders = when {
             !isJavHana -> mapOf("Referer" to "$mainUrl/")
             resolvedPoster?.contains("img.javhana.com") == true ->
@@ -535,28 +545,89 @@ open class GenericProvider(
             }
         }
         // PornHD8K: tombol server memanggil /ajax/get_sources/<id>/<md5>
-        // dengan md5(id + 6 karakter acak + garam tetap), jawabannya
-        // playlist JWPlayer berisi tautan file.
-        for (match in Regex("""loadEpisode\(\d+,\s*"([^"]+)"\)""")
+        // dengan md5(id + random6 + salt) DAN mewajibkan cookie
+        // 826avrbi6m49vd7shxkn985m<id>k06twz87wwxtp3dqiicks2df=<random6>.
+        // Respons berisi playlist JWPlayer dengan tautan HLS/MP4 langsung.
+        for (match in Regex("""loadEpisode\(\d+,\s*['"]?([A-Za-z0-9]+)['"]?\)""")
             .findAll(doc.html()).distinctBy { it.groupValues[1] }) {
             try {
                 val episodeId = match.groupValues[1]
-                val random = (1..6).map { "abcdefghijklmnopqrstuvwxyz0123456789".random() }
+                val random = (1..6)
+                    .map { "abcdefghijklmnopqrstuvwxyz0123456789".random() }
                     .joinToString("")
                 val hash = java.security.MessageDigest.getInstance("MD5")
                     .digest((episodeId + random + "98126avrbi6m49vd7shxkn985")
                         .toByteArray())
                     .joinToString("") { "%02x".format(it) }
+                val cookieName =
+                    "826avrbi6m49vd7shxkn985m${episodeId}k06twz87wwxtp3dqiicks2df"
                 val response = app.get(
                     "$mainUrl/ajax/get_sources/$episodeId/$hash" +
                         "?count=1&mobile=false&t=${System.currentTimeMillis() / 1000}",
                     referer = data,
-                    headers = mapOf("X-Requested-With" to "XMLHttpRequest")
-                ).text
-                for (file in Regex(""""file"\s*:\s*"([^"]+)"""").findAll(response)) {
-                    val url = file.groupValues[1].replace("\\/", "/")
-                    attemptedEmbeds.add(url)
-                    loadExtractor(url, data, subtitleCallback, trackedCallback)
+                    headers = mapOf("X-Requested-With" to "XMLHttpRequest"),
+                    cookies = mapOf(cookieName to random),
+                    interceptor = cfKiller
+                ).text.trim()
+                if (response.isBlank()) continue
+
+                val entries = mutableListOf<Pair<String, String>>()
+                runCatching {
+                    val playlist = org.json.JSONObject(response).optJSONArray("playlist")
+                    if (playlist != null) {
+                        for (i in 0 until playlist.length()) {
+                            val sources = playlist.optJSONObject(i)?.optJSONArray("sources")
+                                ?: continue
+                            for (j in 0 until sources.length()) {
+                                val src = sources.optJSONObject(j) ?: continue
+                                val fileUrl = src.optString("file").replace("\\/", "/").trim()
+                                val label = src.optString("label").trim()
+                                if (fileUrl.startsWith("http")) entries.add(fileUrl to label)
+                            }
+                        }
+                    }
+                }
+                if (entries.isEmpty()) {
+                    for (file in Regex(""""file"\s*:\s*"([^"]+)"""").findAll(response)) {
+                        val url = file.groupValues[1].replace("\\/", "/").trim()
+                        if (url.startsWith("http")) entries.add(url to "")
+                    }
+                }
+
+                for ((rawUrl, label) in entries.distinctBy { it.first }) {
+                    val isPreview = rawUrl.contains("vidthumb", ignoreCase = true) ||
+                        rawUrl.contains("heatmap_preview", ignoreCase = true)
+                    if (isPreview) continue
+                    val isDirectMedia = Regex(
+                        """\.(?:m3u8|mp4)(?:\?|$)""",
+                        RegexOption.IGNORE_CASE
+                    ).containsMatchIn(rawUrl)
+                    if (isDirectMedia) {
+                        val isM3u8 = rawUrl.contains(".m3u8", ignoreCase = true)
+                        val quality = label.filter { it.isDigit() }.toIntOrNull()
+                            ?: com.lagradost.cloudstream3.utils.Qualities.Unknown.value
+                        val linkLabel = if (label.isNotBlank()) "$name $label" else name
+                        val noRef = rawUrl.contains("u8lmahqjne.m3u8") ||
+                            rawUrl.contains("underpetticoated.m3u8")
+                        trackedCallback(
+                            com.lagradost.cloudstream3.utils.newExtractorLink(
+                                source = name,
+                                name = linkLabel,
+                                url = rawUrl,
+                                if (isM3u8) {
+                                    com.lagradost.cloudstream3.utils.ExtractorLinkType.M3U8
+                                } else {
+                                    com.lagradost.cloudstream3.utils.ExtractorLinkType.VIDEO
+                                }
+                            ) {
+                                this.referer = if (noRef) "" else "$mainUrl/"
+                                this.quality = quality
+                            }
+                        )
+                    } else {
+                        attemptedEmbeds.add(rawUrl)
+                        loadExtractor(rawUrl, data, subtitleCallback, trackedCallback)
+                    }
                 }
             } catch (_: Throwable) {
             }
