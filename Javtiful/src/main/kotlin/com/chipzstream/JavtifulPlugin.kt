@@ -14,7 +14,7 @@ class JavtifulPlugin : Plugin() {
                 "en",
                 listOf(
                     "/uncensored" to "Uncensored",
-                    "/ai-uncensored" to "AI Uncensored",
+                    "/search?q=anal" to "Anal",
                     "/category/amateur" to "Amateur",
                     "/category/big-tits" to "Big Tits",
                     "/category/beautiful-girl" to "Beautiful Girl",
