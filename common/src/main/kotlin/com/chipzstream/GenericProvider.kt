@@ -284,49 +284,69 @@ open class GenericProvider(
     }
 
     override fun getVideoInterceptor(extractorLink: ExtractorLink): Interceptor? {
-        if (name != "PornHD8K") return null
+        if (name != "PornHD8K" ||
+            extractorLink.type != com.lagradost.cloudstream3.utils.ExtractorLinkType.M3U8
+        ) {
+            return null
+        }
         return Interceptor { chain ->
-            val response = chain.proceed(chain.request())
-            val url = chain.request().url.toString()
+            val request = chain.request()
+            val response = chain.proceed(request)
+            val url = request.url.toString()
             val contentType = response.header("Content-Type").orEmpty()
+            val rangeHeader = request.header("Range")
             if (!response.isSuccessful ||
                 url.contains(".m3u8", ignoreCase = true) ||
-                contentType.contains("mpegurl", ignoreCase = true)
+                contentType.contains("mpegurl", ignoreCase = true) ||
+                (rangeHeader != null && !rangeHeader.startsWith("bytes=0-"))
             ) {
                 return@Interceptor response
             }
             val body = response.body ?: return@Interceptor response
             val bytes = body.bytes()
-            // PornHD8K menyamarkan segmen MPEG-TS dengan header gambar JPEG palsu
-            // (597 byte, FF D8 FF E0..., dengan byte 0x47 palsu di offset 284).
-            // Cari sinkronisasi TS sejati: tiga byte 0x47 berjarak 188 byte.
-            var offset = 0
-            val limit = minOf(bytes.size - 377, 4096)
-            if (limit > 0 && bytes[0] != 0x47.toByte()) {
-                for (i in 1..limit) {
+            // PornHD8K membungkus segmen MPEG-TS di dalam "sandwich" JPEG palsu:
+            //   1. Header JPEG palsu di depan (597 byte, FF D8 FF E0..., ada 0x47 palsu di offset 284)
+            //   2. Payload MPEG-TS asli (kelipatan 188 byte, tiap paket diawali 0x47)
+            //   3. Trailer scan JPEG palsu di belakang (62–141 KB, pola a0 02 8a 28 ... FF D9)
+            // Cari awal sinkronisasi TS sejati (3–4 paket 0x47 berjarak 188 byte),
+            // lalu maju per 188 byte sampai tepat sebelum trailer JPEG di akhir segmen.
+            var startOffset = -1
+            val limit = minOf(bytes.size - 377, 65536)
+            if (limit >= 0) {
+                for (i in 0..limit) {
                     if (bytes[i] == 0x47.toByte() &&
                         bytes[i + 188] == 0x47.toByte() &&
-                        bytes[i + 376] == 0x47.toByte()
+                        bytes[i + 376] == 0x47.toByte() &&
+                        (i + 564 >= bytes.size || bytes[i + 564] == 0x47.toByte())
                     ) {
-                        offset = i
+                        startOffset = i
                         break
                     }
                 }
             }
-            if (offset > 0) {
-                val cleanBytes = bytes.copyOfRange(offset, bytes.size)
-                val cleanBody = cleanBytes.toResponseBody("video/mp2t".toMediaType())
-                response.newBuilder()
-                    .removeHeader("Content-Encoding")
-                    .header("Content-Length", cleanBytes.size.toString())
-                    .header("Content-Type", "video/mp2t")
-                    .body(cleanBody)
-                    .build()
-            } else {
-                response.newBuilder()
-                    .body(bytes.toResponseBody(body.contentType()))
-                    .build()
+            if (startOffset >= 0) {
+                var endOffset = startOffset
+                while (endOffset + 188 <= bytes.size && bytes[endOffset] == 0x47.toByte()) {
+                    endOffset += 188
+                }
+                if (startOffset > 0 || endOffset < bytes.size) {
+                    val cleanBytes = bytes.copyOfRange(startOffset, endOffset)
+                    val cleanBody = cleanBytes.toResponseBody("video/mp2t".toMediaType())
+                    val builder = response.newBuilder()
+                        .removeHeader("Content-Encoding")
+                        .removeHeader("Content-Range")
+                        .header("Content-Length", cleanBytes.size.toString())
+                        .header("Content-Type", "video/mp2t")
+                        .body(cleanBody)
+                    if (response.code == 206) {
+                        builder.code(200).message("OK")
+                    }
+                    return@Interceptor builder.build()
+                }
             }
+            response.newBuilder()
+                .body(bytes.toResponseBody(body.contentType()))
+                .build()
         }
     }
 
