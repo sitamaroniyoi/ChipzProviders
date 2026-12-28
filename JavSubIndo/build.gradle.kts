@@ -1,4 +1,4 @@
-version = 16
+version = 17
 
 cloudstream {
     description = "JAV subtitle Indonesia manual, update harian"
