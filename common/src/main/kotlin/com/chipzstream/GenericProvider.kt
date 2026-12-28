@@ -176,7 +176,8 @@ open class GenericProvider(
                 (if (request.data.contains("?")) "&page=$page" else "?page=$page")
             name == "JavHey" || name == "JavHana" -> "${request.data}?page=$page"
             name == "FreePornVideos" -> "${request.data}$page/"
-            else -> "${request.data}/page/$page"
+            request.data.contains("?") -> "${request.data}&paged=$page"
+            else -> "${request.data.trimEnd('/')}/page/$page"
         }
         val doc = getDoc(url)
         val items = doc.toSearchResponses()
