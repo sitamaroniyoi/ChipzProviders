@@ -53,7 +53,11 @@ ANDROID_UA_PROVIDERS = {"JavHana", "LtxJav"}
 # agar keluarga mirror (mis. doodstream, d000d, ds2play) ikut tertangkap.
 BUILTIN_SUPPORTED = [
     "dood", "d000d", "d0000d", "ds2play", "playmogo.com", "streamtape",
-    "voe", "filemoon", "streamwish", "vidhide", "mixdrop", "upstream",
+    "voe", "filemoon", "vidhide", "mixdrop", "upstream",
+    # Keluarga StreamWish di extractor bawaan aplikasi (StreamWishExtractor.kt),
+    # termasuk mirror yang namanya tidak mengandung "streamwish".
+    "wish", "hgcloud", "hglink", "streamhg", "kswplayer", "swhoi",
+    "multimovies.cloud", "uqloads", "streamhls", "neko-stream", "swdyu",
     "vtube", "lulustream", "filelions", "sendvid", "mp4upload", "uqload",
     "vidoza", "streamsb", "youtube.com", "youtu.be", "vimeo.com",
     "dailymotion.com",
