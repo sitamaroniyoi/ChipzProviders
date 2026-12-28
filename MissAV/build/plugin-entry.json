@@ -1,0 +1,19 @@
+{
+    "fileHash": "sha256-0cdf89d3e7fe071206f345b36253ab2ee4bdd9eb5647946c9094cc24ba71b55d",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/sitamaroniyoi/ChipzProviders",
+    "fileSize": 16940,
+    "status": 1,
+    "language": "en",
+    "authors": [
+        "ChipzStream"
+    ],
+    "tvTypes": [
+        "NSFW"
+    ],
+    "version": 3,
+    "internalName": "MissAV",
+    "description": "JAV dari missav.ws",
+    "url": "https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/builds/MissAV.cs3",
+    "name": "MissAV"
+}

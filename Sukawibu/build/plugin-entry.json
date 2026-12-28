@@ -1,0 +1,19 @@
+{
+    "fileHash": "sha256-058dae0b3b87ad36eec60aef6f6093bc42c143e34290fea46e7aafb40064720f",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/sitamaroniyoi/ChipzProviders",
+    "fileSize": 122208,
+    "status": 1,
+    "language": "id",
+    "authors": [
+        "ChipzStream"
+    ],
+    "tvTypes": [
+        "NSFW"
+    ],
+    "version": 16,
+    "internalName": "Sukawibu",
+    "description": "JAV uncensored subtitle Indonesia",
+    "url": "https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/builds/Sukawibu.cs3",
+    "name": "Sukawibu"
+}

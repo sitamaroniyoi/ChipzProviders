@@ -1,0 +1,19 @@
+{
+    "fileHash": "sha256-94ffea84d7224fd8a9bb19ab0ad74dffe67828dd5620321513c80881f374a530",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/sitamaroniyoi/ChipzProviders",
+    "fileSize": 122165,
+    "status": 1,
+    "language": "id",
+    "authors": [
+        "ChipzStream"
+    ],
+    "tvTypes": [
+        "NSFW"
+    ],
+    "version": 16,
+    "internalName": "SubindoJav",
+    "description": "JAV subtitle Indonesia dari subindojav.com",
+    "url": "https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/builds/SubindoJav.cs3",
+    "name": "SubindoJav"
+}

@@ -1,0 +1,19 @@
+{
+    "fileHash": "sha256-8a968d3bc76652df86c015912fc4d77ce22799df5f112cc4807e671c3474310a",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/sitamaroniyoi/ChipzProviders",
+    "fileSize": 122165,
+    "status": 1,
+    "language": "en",
+    "authors": [
+        "ChipzStream"
+    ],
+    "tvTypes": [
+        "NSFW"
+    ],
+    "version": 21,
+    "internalName": "Javtiful",
+    "description": "JAV dari javtiful.com",
+    "url": "https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/builds/Javtiful.cs3",
+    "name": "Javtiful"
+}

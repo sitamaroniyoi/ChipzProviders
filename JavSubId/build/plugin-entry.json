@@ -1,0 +1,19 @@
+{
+    "fileHash": "sha256-4f38c6e89876d7162310db5a7e6e80fe87f2469ccb660cc21d6506cd4046e636",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/sitamaroniyoi/ChipzProviders",
+    "fileSize": 122147,
+    "status": 1,
+    "language": "id",
+    "authors": [
+        "ChipzStream"
+    ],
+    "tvTypes": [
+        "NSFW"
+    ],
+    "version": 12,
+    "internalName": "JavSubId",
+    "description": "JAV subtitle Indonesia",
+    "url": "https://raw.githubusercontent.com/sitamaroniyoi/ChipzProviders/builds/JavSubId.cs3",
+    "name": "JavSubId"
+}
