@@ -11,7 +11,6 @@ import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mainPageOf
 import com.lagradost.cloudstream3.network.CloudflareKiller
-import com.lagradost.cloudstream3.network.WebViewResolver
 import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newMovieLoadResponse
 import com.lagradost.cloudstream3.newMovieSearchResponse
@@ -192,7 +191,7 @@ open class GenericProvider(
         val q = query.replace(" ", "+")
         val searchUrls = when (name) {
             "JavHana" -> listOf("$mainUrl/id/search?q=$q")
-            "JavHDPorn", "JavMost" -> listOf("$mainUrl/search/$q/")
+            "JavMost" -> listOf("$mainUrl/search/$q/")
             else -> listOf("$mainUrl/?s=$q", "$mainUrl/search?q=$q", "$mainUrl/search/$q")
         }
         for (url in searchUrls) {
@@ -865,107 +864,75 @@ open class GenericProvider(
                 }
             if (emittedCount > 0) return true
         }
-        // JavHDPorn: data-mpu dienkripsi RC4 berkunci turunan video-id
-        // (salt beda untuk ver=2 saat enkripsi), hasil dekripsi base64
-        // ganda menjadi token sources; POST video.<domain>/api/play/
-        // {sources, ver} lalu respons data didekripsi cara yang sama
-        // menjadi path embed.
-        val mpu = doc.selectFirst("#video-player[data-mpu]")?.attr("data-mpu")
-        val videoId = doc.selectFirst("[data-video-id]")?.attr("data-video-id")
-        if (!mpu.isNullOrBlank() && !videoId.isNullOrBlank()) {
-            // POST /api/play/ dilewati: endpoint-nya pindah dan kena
-            // Cloudflare POST challenge, jalur WebView di bawah yang
-            // terbukti tembus dari logcat.
-            if (emittedCount == 0) {
-                // POST /api/play/ kena Cloudflare Managed Challenge dan
-                // cfKiller tidak bisa menembusnya (challenge hanya di
-                // POST, WebView cfKiller membuka GET). Jalur WebView:
-                // buka halaman video, klik .play-button biar script
-                // player situs sendiri yang POST dan lolos CF native,
-                // lalu tangkap URL embed/media yang dimuat sesudahnya.
-                // Catatan: di raw string pakai SATU backslash, dan
-                // banner iklan .mp4 pornfhd.com wajib dikecualikan.
-                try {
-                    val resolver = WebViewResolver(
-                        interceptUrl = Regex(
-                            """^(?!https?://[^/]*pornfhd\.com)(?!.*Top_Banner).*\.(?:m3u8|mp4)(\?|$)"""
-                        ),
-                        additionalUrls = listOf(
-                            Regex("""^(?!https?://[^/]*(?:pornfhd\.com|javhdporn\.net|jwpcdn\.com|stackpath|google|cloudflare|cdnjs|jsdelivr|githubusercontent|whitetrafsa|tybacogytygogi|tsyndicate|alaphoid|jads\.co|udzpel\.com|wpadmngr\.com|bitesizedability\.com))https?://.*""")
-                        ),
-                        userAgent = null,
-                        useOkhttp = false,
-                        script = """
-                            (function() {
-                                if (window.__czPlay) return;
-                                window.__czPlay = true;
-                                var tries = 0;
-                                var t = setInterval(function() {
-                                    tries++;
-                                    if (tries > 20 || document.querySelector('#video-player iframe, .responsive-player iframe')) {
-                                        clearInterval(t);
-                                        return;
-                                    }
-                                    var b = document.querySelector('.play-button');
-                                    if (b) {
-                                        b.click();
-                                        if (window.jQuery) window.jQuery(b).trigger('click');
-                                    }
-                                }, 1000);
-                            })();
-                        """.trimIndent(),
-                        timeout = 30_000L
-                    )
-                    val (finalRequest, collected) =
-                        resolver.resolveUsingWebView(data, mainUrl)
-                    val reqMap = (listOfNotNull(finalRequest) + collected)
-                        .associateBy { it.url.toString() }
-                    val candidates = reqMap.keys
-                        .filter { u ->
-                            !Regex(
-                                """\.(css|js|png|jpg|jpeg|gif|svg|woff2?|ico)(\?|$)"""
-                            ).containsMatchIn(u) &&
-                                !u.contains("Top_Banner", ignoreCase = true)
-                        }
-                        .take(12)
-                    for (candidate in candidates) {
-                        if (Regex("""\.(m3u8|mp4)(\?|$)""")
-                                .containsMatchIn(candidate)
-                        ) {
-                            val reqRef =
-                                reqMap[candidate]?.header("Referer").orEmpty()
-                            trackedCallback(
-                                com.lagradost.cloudstream3.utils.newExtractorLink(
-                                    source = name,
-                                    name = name,
-                                    url = candidate,
-                                    if (candidate.contains(".m3u8"))
-                                        com.lagradost.cloudstream3.utils
-                                            .ExtractorLinkType.M3U8
-                                    else
-                                        com.lagradost.cloudstream3.utils
-                                            .ExtractorLinkType.VIDEO
-                                ) {
-                                    // Halaman player memakai meta
-                                    // no-referrer; pakai Referer asli
-                                    // request WebView (atau kosong).
-                                    this.referer = reqRef
-                                    this.quality =
-                                        com.lagradost.cloudstream3.utils
-                                            .Qualities.Unknown.value
-                                }
-                            )
-                        } else {
-                            loadExtractor(
-                                candidate, data, subtitleCallback, trackedCallback
-                            )
-                        }
-                    }
-                } catch (_: Throwable) {
+        // JavGuru: daftar embed disembunyikan dalam JSON "iframe_url" (base64)
+        // yang mengarah ke gateway /searcho/?xd=.... Halaman gateway berisi
+        // window.cfg { cid, base, rtype, keys } dan token terpecah di atribut
+        // data-* elemen #cid; gabungkan lalu balik string-nya untuk membentuk
+        // URL redirect ?<rtype>r=<reversed> menuju host embed asli (mis. javclan.com).
+        val javGuruEncodedUrls = Regex(""""iframe_url"\s*:\s*"([^"]+)"""")
+            .findAll(doc.html())
+            .map { it.groupValues[1] }
+            .distinct()
+            .take(6)
+            .toList()
+        for (b64 in javGuruEncodedUrls) {
+            try {
+                val padded = b64 + "=".repeat((4 - b64.length % 4) % 4)
+                val searchoUrl = String(
+                    android.util.Base64.decode(padded, android.util.Base64.DEFAULT)
+                ).trim()
+                if (!searchoUrl.startsWith("http")) continue
+
+                val searchoResp = app.get(
+                    searchoUrl,
+                    referer = data,
+                    interceptor = cfKiller
+                )
+                val searchoHtml = searchoResp.text
+                val cid = Regex("""cid\s*:\s*['"]([^'"]+)['"]""")
+                    .find(searchoHtml)?.groupValues?.get(1) ?: continue
+                val base = Regex("""base\s*:\s*['"]([^'"]+)['"]""")
+                    .find(searchoHtml)?.groupValues?.get(1) ?: continue
+                val rtype = Regex("""rtype\s*:\s*['"]([^'"]+)['"]""")
+                    .find(searchoHtml)?.groupValues?.get(1) ?: continue
+                val keysRaw = Regex("""keys\s*:\s*\[([^\]]+)\]""")
+                    .find(searchoHtml)?.groupValues?.get(1) ?: continue
+                val keys = Regex("""'([^']+)'""")
+                    .findAll(keysRaw)
+                    .map { it.groupValues[1] }
+                    .toList()
+                if (keys.isEmpty()) continue
+
+                val el = searchoResp.document.getElementById(cid) ?: continue
+                val fullToken = keys.joinToString("") { el.attr(it) }
+                if (fullToken.isBlank()) continue
+                val realSrc = "${base}?${rtype}r=${fullToken.reversed()}"
+
+                val redirectResp = app.get(
+                    realSrc,
+                    referer = searchoUrl,
+                    interceptor = cfKiller,
+                    allowRedirects = false
+                )
+                var embedUrl = redirectResp.headers["location"] ?: redirectResp.url
+                embedUrl = when {
+                    embedUrl.startsWith(":///") ->
+                        mainUrl + embedUrl.removePrefix("://")
+                    embedUrl.startsWith("/") -> mainUrl + embedUrl
+                    embedUrl.startsWith("//") -> "https:$embedUrl"
+                    else -> embedUrl
                 }
+                if (!embedUrl.startsWith("http") || embedUrl == realSrc) continue
+
+                val doodId = doodRegex.find(embedUrl)?.groupValues?.get(1)
+                if (doodId != null) {
+                    attemptedEmbeds.add("https://playmogo.com/e/$doodId")
+                }
+                attemptedEmbeds.add(embedUrl)
+                loadExtractor(embedUrl, searchoUrl, subtitleCallback, trackedCallback)
+            } catch (_: Throwable) {
             }
         }
-
         // JavMost: tombol select_part + variabel YWRzMQo, POST tahap 1
         // ke /ri3123o235r/ menghasilkan URL embed. Embed mostplayer/
         // dooplayer dibuka dengan Sec-Fetch-Dest: iframe, meta

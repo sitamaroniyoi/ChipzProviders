@@ -148,6 +148,11 @@ class Playmogo : com.lagradost.cloudstream3.extractors.DoodLaExtractor() {
     override var mainUrl = "https://playmogo.com"
 }
 
+class Javclan : com.lagradost.cloudstream3.extractors.VidhideExtractor() {
+    override var name = "Javclan"
+    override var mainUrl = "https://javclan.com"
+}
+
 // Registrasi tunggal untuk semua provider berbasis GenericProvider:
 // daftar superset (termasuk extractor yang dulu hanya ada di satu
 // provider, mis. Bingezove dan domain Dood lama) supaya host mirror
@@ -184,4 +189,5 @@ fun registerCommonExtractors(
     plugin.registerExtractorAPI(DoodPm())
     plugin.registerExtractorAPI(DoodSh())
     plugin.registerExtractorAPI(Playmogo())
+    plugin.registerExtractorAPI(Javclan())
 }
