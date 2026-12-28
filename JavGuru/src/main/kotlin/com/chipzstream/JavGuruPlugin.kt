@@ -13,9 +13,12 @@ class JavGuruPlugin : Plugin() {
                 "https://jav.guru",
                 "en",
                 listOf(
-                    "/category/english-subbed" to "English Subbed",
+                    "/most-watched-rank" to "Populer",
                     "/category/jav-uncensored" to "Uncensored",
-                    "/most-watched-rank" to "Populer"
+                    "/category/english-subbed" to "English Sub",
+                    "/tag/anal" to "Anal",
+                    "/tag/big-ass" to "Big Ass",
+                    "/tag/big-tits" to "Big Tits"
                 )
             )
         )
