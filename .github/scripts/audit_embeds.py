@@ -65,7 +65,14 @@ AD_DOMAINS = [
     "pornfhd.com", "google", "googletagmanager", "doubleclick",
     "cloudflare", "facebook", "histats", "statcounter", "exoclick",
     "trafficjunky", "popads", "adsterra",
+    # Iklan/widget yang terbukti muncul sebagai iframe di halaman video
+    # pada run pertama dan bukan host embed (false positive).
+    "magsrv.com", "mayzaent.com", "myavlive.com", "mavrtracktor.com",
+    "pine-harbor.shop", "labadena.com", "jwpcdn.com", "trakteer.id",
 ]
+AD_PATHS = ["/smartpop/", "/api/spots/", "/widgets/", "/iframe.php"]
+ASSET_EXTENSIONS = (".js", ".css", ".png", ".jpg", ".jpeg", ".gif",
+                    ".webp", ".svg", ".ico", ".woff", ".woff2")
 
 DELETED_PHRASES = [
     "file was deleted", "no longer available", "video not found",
@@ -530,35 +537,55 @@ def special_embeds_and_markers(provider_name, html, soup):
     return embeds, markers
 
 
-def extract_embeds(provider_name, html, page_url):
-    soup = BeautifulSoup(html, "html.parser")
-    embeds, markers = special_embeds_and_markers(provider_name, html, soup)
-    for tag in soup.find_all(["iframe", "embed"]):
-        for attr in ("src", "data-src", "data-iframe"):
-            if tag.get(attr):
-                embeds.append(urljoin(page_url, tag[attr].strip()))
-    for source in soup.select("video source[src], video[src]"):
-        embeds.append(urljoin(page_url, source["src"].strip()))
-    for el in soup.select("[data-iframe]"):
-        embeds.append(urljoin(page_url, el["data-iframe"].strip()))
-    for match in re.finditer(
-            r"https?://[^\s\"'<>\\]+/(?:e|embed|v|d)/[^\s\"'<>\\]+", html):
-        embeds.append(match.group(0).rstrip(").,;"))
+def clean_embeds(urls):
     cleaned = []
     seen = set()
-    for url in embeds:
-        url = url.replace("\\/", "/").strip()
+    for url in urls:
+        url = url.replace("\\/", "/").replace("&quot;", "").strip()
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https"):
             continue
         host = normalize_host(parsed.hostname or "")
         if not host or any(ad in host for ad in AD_DOMAINS):
             continue
+        if any(p in parsed.path for p in AD_PATHS):
+            continue
+        if parsed.path.lower().endswith(ASSET_EXTENSIONS):
+            continue
         if url in seen:
             continue
         seen.add(url)
         cleaned.append(url)
-    return cleaned, markers
+    return cleaned
+
+
+def extract_embeds(provider_name, html, page_url):
+    """Kembalikan (embed terpercaya, embed generik, marker).
+
+    Embed terpercaya berasal dari dekoder khusus provider (daftar
+    server terenkripsi, gateway). Embed generik berasal dari iframe
+    dan regex URL; di halaman yang player khususnya sudah terdeteksi
+    lewat marker, embed generik hampir selalu iklan/widget, jadi
+    pemanggil boleh mengabaikannya.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    trusted, markers = special_embeds_and_markers(provider_name, html, soup)
+    generic = []
+    for tag in soup.find_all(["iframe", "embed"]):
+        for attr in ("src", "data-src", "data-iframe"):
+            if tag.get(attr):
+                generic.append(urljoin(page_url, tag[attr].strip()))
+    for source in soup.select("video source[src], video[src]"):
+        generic.append(urljoin(page_url, source["src"].strip()))
+    for el in soup.select("[data-iframe]"):
+        generic.append(urljoin(page_url, el["data-iframe"].strip()))
+    # URL embed di JSON script sering ter-escape (https:\/\/host\/e\/id).
+    unescaped = html.replace("\\/", "/").replace("&quot;", '"')
+    for match in re.finditer(
+            r"https?://[A-Za-z0-9.-]+/(?:e|embed|v|d)/[A-Za-z0-9_-]+",
+            unescaped):
+        generic.append(match.group(0))
+    return clean_embeds(trusted), clean_embeds(generic), markers
 
 
 GENERIC_PATTERNS = [
@@ -648,23 +675,42 @@ def audit_video(provider, era, video_url, supported):
     if any(p in lowered for p in DELETED_PHRASES):
         sample["status"] = "DELETED"
         return sample
-    embeds, markers = extract_embeds(provider["name"], result.text,
-                                     result.final_url or video_url)
+    trusted, generic, markers = extract_embeds(
+        provider["name"], result.text, result.final_url or video_url)
     sample["markers"] = markers
-    if not embeds and not markers:
-        sample["status"] = "PARSER_BROKEN"
-        return sample
-    if not embeds:
+    if markers and not trusted:
+        # Player khusus provider terdeteksi; iframe generik di halaman
+        # yang sama hampir selalu iklan/widget, bukan host embed.
         sample["status"] = "OK"
         sample["handled_by"] = "provider_marker"
+        sample["embeds_ignored"] = len(generic)
+        return sample
+    embeds = trusted if markers else trusted + generic
+    if not embeds:
+        sample["status"] = "PARSER_BROKEN"
         return sample
     # Prioritaskan host yang belum dikenal agar slot probe tidak habis
-    # untuk host yang sudah pasti didukung.
+    # untuk host yang sudah pasti didukung; embed terpercaya didahulukan
+    # daripada generik, dan host+path yang sama tidak diprobe dua kali.
+    trusted_set = set(trusted)
     ordered = sorted(
         embeds,
-        key=lambda u: is_supported(host_of(u), supported)
-        or host_of(u) == host_of(provider["main_url"]))
-    probed = ordered[:MAX_EMBED_PROBES]
+        key=lambda u: (
+            is_supported(host_of(u), supported)
+            or host_of(u) == host_of(provider["main_url"]),
+            u not in trusted_set,
+        ))
+    probed = []
+    seen_host_path = set()
+    for url in ordered:
+        parsed = urlparse(url)
+        key = (normalize_host(parsed.hostname or ""), parsed.path)
+        if key in seen_host_path:
+            continue
+        seen_host_path.add(key)
+        probed.append(url)
+        if len(probed) >= MAX_EMBED_PROBES:
+            break
     sample["embeds_unprobed"] = len(ordered) - len(probed)
     for embed_url in probed:
         try:
