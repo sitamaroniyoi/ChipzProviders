@@ -1,0 +1,111 @@
+name: Layout Monitor
+
+on:
+  schedule:
+    # Selasa & Jumat pukul 02:00 UTC (09:00 WIB)
+    - cron: "0 2 * * 2,5"
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Nama folder provider (kosongkan untuk cek semua provider aktif)"
+        required: false
+        default: ""
+        type: string
+      force_alert:
+        description: "Kirim alert langsung tanpa menunggu 2x gagal berturut-turut?"
+        required: false
+        default: false
+        type: boolean
+      commit_state:
+        description: "Simpan & commit pembaruan layout-state.json?"
+        required: false
+        default: false
+        type: boolean
+      send_notify:
+        description: "Kirim notifikasi Telegram jika ada perubahan status?"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: layout-monitor
+  cancel-in-progress: true
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install --quiet requests beautifulsoup4 curl_cffi
+
+      - name: Run unit tests
+        run: python -m unittest discover -s .github/scripts -p "test_*.py" -v
+
+      - name: Run layout monitor
+        env:
+          TARGET_PROVIDER: ${{ inputs.provider }}
+          FORCE_ALERT: ${{ github.event_name == 'workflow_dispatch' && inputs.force_alert == true }}
+          UPDATE_STATE: ${{ github.event_name == 'schedule' || inputs.commit_state == true }}
+          SEND_NOTIFY: ${{ github.event_name == 'schedule' || inputs.send_notify == true }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          args=(
+            --output-json layout-report.json
+            --summary-md /tmp/layout-summary.md
+            --state-file layout-state.json
+          )
+          if [ -n "$TARGET_PROVIDER" ]; then
+            args+=(--provider "$TARGET_PROVIDER")
+          fi
+          if [ "$FORCE_ALERT" = "true" ]; then
+            args+=(--force-alert)
+          fi
+          if [ "$UPDATE_STATE" = "true" ]; then
+            args+=(--update-state)
+          fi
+          if [ "$SEND_NOTIFY" = "true" ]; then
+            args+=(--notify)
+          fi
+          python .github/scripts/check_layouts.py "${args[@]}"
+          cat /tmp/layout-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload layout report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-report
+          path: layout-report.json
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Commit layout state updates
+        if: github.event_name == 'schedule' || inputs.commit_state == true
+        run: |
+          if [ ! -f layout-state.json ]; then
+            echo "layout-state.json belum ada."
+            exit 0
+          fi
+          if git diff --quiet -- layout-state.json && ! git ls-files --others --exclude-standard | grep -qx "layout-state.json"; then
+            echo "Tidak ada perubahan pada layout-state.json."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add layout-state.json
+          git commit -m "chore(monitor): update layout-state"
+          git pull --rebase
+          git push
