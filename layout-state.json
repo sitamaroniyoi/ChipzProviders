@@ -1,0 +1,209 @@
+{
+  "providers": {
+    "p_008fc9f43d": {
+      "baseline": {
+        "card_count": 29,
+        "poster_coverage": 0.8276,
+        "selector_mode": "primary",
+        "title_coverage": 0.8276
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_3b823d8a56": {
+      "baseline": {
+        "card_count": 24,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_3d7937277f": {
+      "baseline": {
+        "card_count": 40,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_5324655f62": {
+      "baseline": {
+        "card_count": 40,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_6172f2f465": {
+      "baseline": {
+        "card_count": 24,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_687fc191b7": {
+      "baseline": {
+        "card_count": 20,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_73e66048f6": {
+      "baseline": {
+        "card_count": 23,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_75a5f7ddb5": {
+      "baseline": null,
+      "consecutive_failures": 1,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "DRIFT"
+    },
+    "p_81024d50ac": {
+      "baseline": {
+        "card_count": 15,
+        "poster_coverage": 0.9333,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_919f3e718a": {
+      "baseline": {
+        "card_count": 20,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_9afa9d4e5d": {
+      "baseline": {
+        "card_count": 12,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_9fb8a026bc": {
+      "baseline": {
+        "card_count": 24,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_a9210dd2b8": {
+      "baseline": null,
+      "consecutive_failures": 1,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "DEGRADED"
+    },
+    "p_c16c71a2cf": {
+      "baseline": null,
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "BLOCKED"
+    },
+    "p_c822d8af45": {
+      "baseline": {
+        "card_count": 32,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_e24b100dcf": {
+      "baseline": {
+        "card_count": 20,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_e859def0f4": {
+      "baseline": {
+        "card_count": 12,
+        "poster_coverage": 1.0,
+        "selector_mode": "primary",
+        "title_coverage": 1.0
+      },
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "OK"
+    },
+    "p_f10520446b": {
+      "baseline": null,
+      "consecutive_failures": 0,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "BLOCKED"
+    },
+    "p_f7e12a8725": {
+      "baseline": null,
+      "consecutive_failures": 1,
+      "last_alerted_status": "OK",
+      "last_checked_at": "2027-01-01T09:26:09.696744+00:00",
+      "status": "DEGRADED"
+    }
+  },
+  "updated_at": "2027-01-01T09:26:09.696744+00:00",
+  "version": 1
+}
